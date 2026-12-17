@@ -1,275 +1,1584 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SafeRail AI — Proactive Compliance Guardrails</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SafeRail AI — Real-time compliance guardrails</title>
+<meta name="description" content="SafeRail AI detects compliance risk in real time as employees write across email, chat, and AI tools, and guides the fix before anything is sent." />
+<meta name="theme-color" content="#ffffff" />
+<meta property="og:title" content="SafeRail AI — Real-time compliance guardrails" />
+<meta property="og:description" content="Detect policy risk as it's typed across email, chat, and AI tools — and correct it before anything is sent." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Cpath d='M11 7v18M21 7v18' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M8 12h16M8 20h16' stroke='%235b8cff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-theme: {
-extend: {
-colors: {
-ink:"#0f172a",
-muted:"#475569",
-line:"#e2e8f0",
-soft:"#f8fafc",
-soft2:"#f1f5f9",
-accent:"#2563eb" // BLUE
+<style>
+/* ------------------------------------------------------------------ tokens */
+:root{
+  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+
+  --ink:#0b1220;
+  --text:#1c2433;
+  --muted:#586174;
+  --subtle:#8790a0;
+  --line:#e5e8ed;
+  --line-strong:#d3d8e0;
+  --bg:#ffffff;
+  --surface:#f7f8fa;
+  --surface-2:#eff1f5;
+
+  --accent:#1d4ed8;
+  --accent-hover:#1e40af;
+  --accent-soft:#eef3ff;
+  --accent-line:#c9d7fb;
+
+  --crit:#b42318;   --crit-bg:#fef3f2; --crit-line:#fbd0cb; --crit-mark:rgba(217,45,32,.14);
+  --high:#b54708;   --high-bg:#fff6ed; --high-line:#fbd9b5; --high-mark:rgba(234,120,20,.16);
+  --med:#7a5a00;    --med-bg:#fefbe8;  --med-line:#f2e3a0;  --med-mark:rgba(214,170,0,.18);
+  --ok:#067647;     --ok-bg:#ecfdf3;   --ok-line:#b5e8cd;
+
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --shadow-1: 0 1px 2px rgba(16,24,40,.05);
+  --shadow-2: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -6px rgba(16,24,40,.10);
+  --shadow-3: 0 1px 2px rgba(16,24,40,.04), 0 24px 48px -16px rgba(16,24,40,.18);
+
+  --ease: cubic-bezier(.2,0,0,1);
+  --ease-out: cubic-bezier(.16,1,.3,1);
+  --wrap: 1200px;
 }
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;font-family:var(--font);font-size:16px;line-height:1.55;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+img,svg{display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+code,kbd,pre{font-family:var(--mono)}
+h1,h2,h3,h4{color:var(--ink);margin:0;font-weight:600;letter-spacing:-.02em}
+p{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+::selection{background:#cfe0ff}
+
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
+.num{font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ------------------------------------------------------------------ buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:550;border:1px solid transparent;white-space:nowrap;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),box-shadow .15s var(--ease)}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(16,24,40,.12), inset 0 1px 0 rgba(255,255,255,.12)}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-secondary{background:#fff;border-color:var(--line-strong);color:var(--ink);box-shadow:var(--shadow-1)}
+.btn-secondary:hover{background:var(--surface);border-color:#c4cad4}
+.btn-lg{height:46px;padding:0 20px;font-size:15px}
+.btn .arrow{transition:transform .2s var(--ease)}
+.btn:hover .arrow{transform:translateX(2px)}
+
+/* ------------------------------------------------------------------ header */
+.site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s var(--ease)}
+.site-header.scrolled{border-bottom-color:var(--line)}
+.header-inner{height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;color:var(--ink);letter-spacing:-.01em;font-size:16px}
+.brand svg{flex:none}
+.nav{display:flex;gap:4px}
+.nav a{font-size:14px;color:var(--muted);padding:8px 12px;border-radius:6px;transition:color .15s var(--ease),background-color .15s var(--ease)}
+.nav a:hover{color:var(--ink);background:var(--surface)}
+.header-cta{display:flex;align-items:center;gap:8px}
+.menu-btn{display:none;width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;align-items:center;justify-content:center}
+.mobile-nav{display:none}
+@media (max-width:900px){
+  .nav{display:none}
+  .menu-btn{display:inline-flex}
+  .header-cta .btn{display:none}
+  .mobile-nav{display:block;overflow:hidden;height:0;transition:height .28s var(--ease);border-top:1px solid transparent}
+  .mobile-nav.open{border-top-color:var(--line)}
+  .mobile-nav a{display:block;padding:12px 24px;font-size:15px;color:var(--text);border-bottom:1px solid var(--line)}
+  .mobile-nav .btn{margin:16px 24px;display:flex}
 }
+
+/* ------------------------------------------------------------------ hero */
+.hero{padding:72px 0 32px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:64px;align-items:end}
+.eyebrow{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.eyebrow .rule{width:24px;height:1px;background:var(--line-strong)}
+.hero h1{font-size:clamp(40px,5.4vw,64px);line-height:1.04;letter-spacing:-.035em;font-weight:620}
+.hero h1 .hl{color:var(--accent)}
+.hero-lede{font-size:18px;color:var(--muted);line-height:1.6;max-width:520px}
+.hero-actions{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:44px;border-top:1px solid var(--line)}
+.fact{padding:18px 20px 0 0}
+.fact + .fact{padding-left:20px;border-left:1px solid var(--line)}
+.fact dt{font-size:13px;color:var(--subtle)}
+.fact dd{margin:4px 0 0;font-weight:600;color:var(--ink);font-size:15px}
+@media (max-width:900px){
+  .hero{padding:56px 0 24px}
+  .hero-grid{grid-template-columns:1fr;gap:24px}
+  .facts{margin-top:32px}
 }
+@media (max-width:560px){
+  .facts{grid-template-columns:1fr}
+  .fact + .fact{padding-left:0;border-left:0}
+  .fact{padding:14px 0;border-bottom:1px solid var(--line)}
 }
-</script>
+
+/* ------------------------------------------------------------------ console (live demo) */
+.demo{padding:16px 0 96px}
+.console{border:1px solid var(--line-strong);border-radius:var(--r-lg);background:#fff;box-shadow:var(--shadow-3);overflow:hidden}
+.console-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.tabs{position:relative;display:inline-flex;background:var(--surface-2);border-radius:8px;padding:3px}
+.tab{position:relative;z-index:1;border:0;background:none;padding:6px 14px;font-size:13px;font-weight:550;color:var(--muted);border-radius:6px;display:inline-flex;align-items:center;gap:7px;transition:color .2s var(--ease)}
+.tab[aria-selected="true"]{color:var(--ink)}
+.tab svg{opacity:.75}
+.tab .lbl-short{display:none}
+.tab-ind{position:absolute;top:3px;bottom:3px;left:0;border-radius:6px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1px rgba(16,24,40,.04);transition:transform .32s var(--ease-out),width .32s var(--ease-out)}
+.engine{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
+.engine .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}
+.engine .item{display:inline-flex;align-items:center;gap:7px}
+.engine .sep{width:1px;height:14px;background:var(--line-strong)}
+.engine .lat{font-family:var(--mono);font-size:12px;color:var(--text);min-width:58px;display:inline-block}
+
+.console-body{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:460px}
+.composer{display:flex;flex-direction:column;min-width:0}
+.compose-meta{border-bottom:1px solid var(--line)}
+.meta-row{display:flex;align-items:center;gap:12px;padding:11px 20px;font-size:14px;border-bottom:1px solid var(--line)}
+.meta-row:last-child{border-bottom:0}
+.meta-row .k{width:58px;color:var(--subtle);flex:none}
+.meta-row .v{color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta-row .v .addr{color:var(--subtle)}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;font-size:11.5px;font-weight:600;border-radius:4px;border:1px solid var(--line-strong);color:var(--muted);background:#fff;white-space:nowrap;letter-spacing:.01em}
+.tag.warn{color:var(--high);border-color:var(--high-line);background:var(--high-bg)}
+.tag.ok{color:var(--ok);border-color:var(--ok-line);background:var(--ok-bg)}
+
+.editor{position:relative;flex:1;min-height:260px;cursor:text}
+.editor .backdrop,.editor textarea{
+  font-family:var(--font);font-size:15px;line-height:1.7;letter-spacing:normal;tab-size:4;
+  padding:18px 20px 24px;margin:0;border:0;width:100%;
+  white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;
+}
+.editor .backdrop{position:relative;color:transparent;min-height:100%;pointer-events:none;user-select:none}
+.editor textarea{position:absolute;inset:0;height:100%;background:transparent;color:var(--text);resize:none;overflow:hidden;outline:none;caret-color:var(--accent);-webkit-appearance:none;appearance:none;border-radius:0}
+.editor textarea::placeholder{color:var(--subtle)}
+.backdrop mark{
+  color:transparent;border-radius:2px;
+  background-color:var(--m-tint);
+  background-image:linear-gradient(var(--m-line),var(--m-line));
+  background-repeat:no-repeat;background-position:0 100%;background-size:100% 2px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+  transition:background-color .18s var(--ease);
+}
+.backdrop mark.critical{--m-line:#d92d20;--m-tint:var(--crit-mark)}
+.backdrop mark.high{--m-line:#e07012;--m-tint:var(--high-mark)}
+.backdrop mark.medium{--m-line:#c9a000;--m-tint:var(--med-mark)}
+.backdrop mark.active{--m-tint:rgba(29,78,216,.16);--m-line:var(--accent)}
+.backdrop mark.new{animation:mark-in .42s var(--ease-out) both}
+@keyframes mark-in{from{background-size:0% 2px;background-color:transparent}}
+.backdrop .fixed{border-radius:2px;animation:fixed-flash 1.4s var(--ease) both}
+@keyframes fixed-flash{0%{background:rgba(6,118,71,.20)}100%{background:rgba(6,118,71,0)}}
+.backdrop .caret{display:inline-block;width:2px;height:1.25em;margin:0 -2px -.22em 0;background:var(--accent);border-radius:1px}
+.backdrop .caret.idle{animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+.compose-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 12px 20px;border-top:1px solid var(--line);background:#fff}
+.verdict{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-width:0}
+.verdict .ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background-color .2s var(--ease),color .2s var(--ease)}
+.verdict.block .ic{background:var(--crit-bg);color:var(--crit)}
+.verdict.warn .ic{background:var(--med-bg);color:var(--med)}
+.verdict.clear .ic{background:var(--ok-bg);color:var(--ok)}
+.verdict strong{color:var(--ink);font-weight:600}
+.send{height:36px;padding:0 14px;border-radius:8px;border:1px solid transparent;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:background-color .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+.send[data-state="ready"]{background:var(--accent);color:#fff}
+.send[data-state="ready"]:hover{background:var(--accent-hover)}
+.send[data-state="blocked"]{background:var(--surface-2);color:var(--subtle);border-color:var(--line);cursor:not-allowed}
+.send[data-state="sent"]{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line)}
+
+/* findings panel */
+.panel{border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-width:0;max-height:640px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.panel-head h3{font-size:13.5px;font-weight:600;letter-spacing:-.005em;display:flex;align-items:center;gap:8px}
+.count{min-width:22px;height:20px;padding:0 6px;border-radius:10px;font-size:12px;font-weight:600;display:inline-grid;place-items:center;background:var(--surface-2);color:var(--muted);transition:background-color .25s var(--ease),color .25s var(--ease)}
+.count.has{background:var(--ink);color:#fff}
+.count.nudge{animation:nudge .5s var(--ease)}
+@keyframes nudge{30%{transform:scale(1.18)}}
+.link-btn{border:0;background:none;padding:4px 6px;border-radius:6px;font-size:12.5px;font-weight:550;color:var(--accent);transition:background-color .15s var(--ease),opacity .2s var(--ease)}
+.link-btn:hover{background:var(--accent-soft)}
+.link-btn[disabled]{opacity:0;pointer-events:none}
+.list{flex:1;overflow-y:auto;padding:12px;position:relative;scrollbar-width:thin}
+.f-item{overflow:hidden}
+.f-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 14px;margin-bottom:8px;position:relative;cursor:pointer;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+.f-card::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:3px;border-radius:0 2px 2px 0;background:var(--sev)}
+.f-card:hover,.f-card.active{border-color:var(--line-strong);box-shadow:var(--shadow-2)}
+.f-card.critical{--sev:#d92d20}
+.f-card.high{--sev:#e07012}
+.f-card.medium{--sev:#c9a000}
+.f-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sev{font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:4px}
+.critical .sev{color:var(--crit);background:var(--crit-bg)}
+.high .sev{color:var(--high);background:var(--high-bg)}
+.medium .sev{color:var(--med);background:var(--med-bg)}
+.rule-id{font-family:var(--mono);font-size:11.5px;color:var(--subtle)}
+.f-title{font-size:14px;font-weight:600;color:var(--ink);margin-top:8px;letter-spacing:-.005em}
+.f-quote{margin-top:6px;font-size:13px;color:var(--muted);line-height:1.5}
+.f-quote q{color:var(--text);quotes:"\201C" "\201D"}
+.f-quote .to{color:var(--ok)}
+.f-guide{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+.f-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.fw{font-size:11.5px;color:var(--subtle);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-actions{display:flex;gap:6px;flex:none}
+.xbtn{height:26px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:600;border:1px solid var(--line-strong);background:#fff;color:var(--text);transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.xbtn:hover{background:var(--surface)}
+.xbtn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.xbtn.primary:hover{background:#25304a}
+.empty{position:absolute;inset:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px;color:var(--muted);font-size:13.5px;opacity:0;transition:opacity .3s var(--ease);pointer-events:none}
+.empty.show{opacity:1}
+.empty .seal{width:40px;height:40px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;border:1px solid var(--ok-line)}
+.empty strong{color:var(--ink);font-weight:600;font-size:14px}
+.panel-foot{border-top:1px solid var(--line);padding:10px 16px;font-size:12px;color:var(--subtle);display:flex;justify-content:space-between;gap:8px}
+.panel-foot .mono{font-family:var(--mono)}
+.demo-note{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--subtle)}
+.demo-note button{border:0;background:none;padding:0;color:var(--muted);font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.demo-note button:hover{color:var(--ink)}
+
+@media (max-width:960px){
+  .console-body{grid-template-columns:1fr}
+  .panel{border-left:0;border-top:1px solid var(--line);max-height:none}
+  .list{min-height:200px}
+  .engine .hide-sm{display:none}
+}
+@media (max-width:560px){
+  .console-bar{flex-direction:column;align-items:stretch}
+  .tabs{display:flex}
+  .tab{flex:1;justify-content:center;padding:6px 8px}
+  .tab .lbl-long{display:none}
+  .tab .lbl-short{display:inline}
+  .engine{justify-content:space-between}
+  .meta-row{padding:10px 16px}
+  .editor .backdrop,.editor textarea{padding:16px 16px 20px}
+  .verdict .long{display:none}
+}
+
+/* ------------------------------------------------------------------ sections */
+.section{padding:112px 0;border-top:1px solid var(--line)}
+.section.tint{background:var(--surface)}
+.kicker{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.01em;margin-bottom:14px}
+.section h2{font-size:clamp(30px,3.4vw,42px);line-height:1.12;letter-spacing:-.03em;max-width:720px}
+.section .intro{margin-top:16px;font-size:17px;color:var(--muted);max-width:620px;line-height:1.6}
+.head-split{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
+@media (max-width:700px){.section{padding:72px 0}}
+
+/* how it works */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border:1px solid var(--line);border-radius:var(--r-lg);background:#fff;overflow:hidden}
+.step{padding:28px 28px 32px;position:relative}
+.step + .step{border-left:1px solid var(--line)}
+.step .n{font-family:var(--mono);font-size:12px;color:var(--subtle)}
+.step h3{font-size:18px;margin-top:28px;letter-spacing:-.015em}
+.step p{margin-top:10px;font-size:15px;color:var(--muted)}
+.step .glyph{height:40px;width:40px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;margin-top:20px;color:var(--ink);background:var(--surface)}
+@media (max-width:860px){
+  .steps{grid-template-columns:1fr}
+  .step + .step{border-left:0;border-top:1px solid var(--line)}
+}
+
+/* rules */
+.rules-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:64px;align-items:center}
+.checks{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:18px}
+.checks li{display:grid;grid-template-columns:20px 1fr;gap:12px;font-size:15px;color:var(--muted)}
+.checks li strong{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+.checks svg{margin-top:3px;color:var(--accent)}
+.code{border-radius:var(--r-lg);background:#0d1526;color:#d5dcea;box-shadow:var(--shadow-3);overflow:hidden;border:1px solid #1c2740}
+.code-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #1c2740;font-size:12.5px;color:#8b97ae}
+.code-bar .file{font-family:var(--mono);color:#c3cbdb}
+.code-bar .status{display:inline-flex;align-items:center;gap:6px}
+.code-bar .status i{width:6px;height:6px;border-radius:50%;background:#3ccf8e}
+.code pre{margin:0;padding:18px 0;font-size:13px;line-height:1.75;overflow-x:auto;counter-reset:ln}
+.code .ln{display:block;padding:0 20px 0 0}
+.code .ln::before{counter-increment:ln;content:counter(ln);display:inline-block;width:44px;padding-right:16px;text-align:right;color:#46526b;user-select:none}
+.tk-k{color:#8fb4ff}.tk-s{color:#a5e3b5}.tk-c{color:#5e6b86;font-style:italic}.tk-v{color:#f5c98b}.tk-p{color:#6c7a96}
+@media (max-width:960px){.rules-grid{grid-template-columns:1fr;gap:40px}}
+
+/* lifecycle */
+.lifecycle{margin-top:56px;border:1px solid var(--line);border-radius:var(--r-lg);background:#fff;overflow-x:auto}
+.lc-inner{min-width:760px;padding:28px 28px 32px}
+.lc-stages{display:grid;grid-template-columns:150px repeat(5,1fr);font-size:12.5px;color:var(--subtle)}
+.lc-stages div{padding-bottom:12px}
+.lc-stages div:not(:first-child){border-left:1px solid var(--line);padding-left:10px}
+.lc-row{display:grid;grid-template-columns:150px 1fr;align-items:center;min-height:92px;border-top:1px solid var(--line)}
+.lc-label{font-size:14px;font-weight:600;color:var(--ink);padding-right:16px}
+.lc-label span{display:block;font-weight:400;font-size:12.5px;color:var(--subtle);margin-top:2px}
+.lc-track{position:relative;height:92px;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:20% 100%}
+.lc-line{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--surface-2);transform:translateY(-50%)}
+.lc-exposure{position:absolute;top:50%;height:10px;transform:translateY(-50%) scaleX(0);transform-origin:left center;border-radius:2px;
+  background:repeating-linear-gradient(-45deg,rgba(217,45,32,.26) 0 5px,rgba(217,45,32,.12) 5px 10px);transition:transform 1.6s var(--ease-out) .15s}
+.lc-pin{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%) scale(0);border:3px solid #fff;transition:transform .45s var(--ease-out)}
+.lc-pin.bad{background:#d92d20;box-shadow:0 0 0 1px #d92d20}
+.lc-pin.good{background:var(--ok);box-shadow:0 0 0 1px var(--ok)}
+.lc-note{position:absolute;font-size:12.5px;white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .4s var(--ease),transform .4s var(--ease)}
+.lc-note strong{color:var(--ink);font-weight:600}
+.lc-note.top{bottom:calc(50% + 14px)}
+.lc-note.bottom{top:calc(50% + 14px);color:var(--muted)}
+.lifecycle.in .lc-exposure{transform:translateY(-50%) scaleX(1)}
+.lifecycle.in .lc-pin{transform:translate(-50%,-50%) scale(1)}
+.lifecycle.in .lc-note{opacity:1;transform:none}
+.lifecycle.in .lc-pin.bad{transition-delay:1.55s}
+.lifecycle.in .lc-note.d1{transition-delay:1.7s}
+.lifecycle.in .lc-pin.good{transition-delay:.2s}
+.lifecycle.in .lc-note.d0{transition-delay:.35s}
+
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.cmp{border:1px solid var(--line);border-radius:var(--r-lg);padding:24px 28px;background:#fff}
+.cmp.pro{border-color:var(--accent-line);background:linear-gradient(#fff,#fff) padding-box}
+.cmp h3{font-size:16px;display:flex;align-items:center;gap:10px}
+.cmp ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px;font-size:15px;color:var(--muted)}
+.cmp li{display:grid;grid-template-columns:18px 1fr;gap:10px}
+.cmp li svg{margin-top:4px}
+.cmp.re li svg{color:var(--subtle)}
+.cmp.pro li svg{color:var(--accent)}
+@media (max-width:760px){.compare{grid-template-columns:1fr}}
+
+/* coverage */
+.coverage{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+.cov{border:1px solid var(--line);border-radius:var(--r-lg);padding:24px;background:#fff}
+.cov .ico{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.cov h3{font-size:16px;margin-top:20px}
+.cov p{font-size:14.5px;color:var(--muted);margin-top:8px}
+.cov .ex{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--subtle);font-family:var(--mono)}
+@media (max-width:860px){.coverage{grid-template-columns:1fr}}
+
+/* governance dashboard */
+.dash{margin-top:56px;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:#fff;box-shadow:var(--shadow-2);overflow:hidden}
+.dash-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px 12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dash-bar .ttl{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 12px;font-size:12.5px;font-weight:550;color:var(--muted);transition:background-color .15s var(--ease),color .15s var(--ease)}
+.seg button + button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.kpi{padding:20px}
+.kpi + .kpi{border-left:1px solid var(--line)}
+.kpi .l{font-size:12.5px;color:var(--muted)}
+.kpi .v{font-size:28px;font-weight:600;color:var(--ink);letter-spacing:-.02em;margin-top:6px;line-height:1.1}
+.kpi .d{font-size:12px;color:var(--subtle);margin-top:4px}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.dash-cell{padding:20px}
+.dash-cell + .dash-cell{border-left:1px solid var(--line)}
+.dash-cell h4{font-size:13.5px;font-weight:600;letter-spacing:-.005em}
+.dash-cell .sub{font-size:12px;color:var(--subtle);margin-top:2px}
+.cols{position:relative;height:200px;margin-top:20px;display:flex;align-items:flex-end;gap:3px;padding-left:34px}
+.cols .grid{position:absolute;inset:0 0 0 34px;pointer-events:none}
+.cols .grid div{position:absolute;left:0;right:0;border-top:1px solid var(--surface-2)}
+.cols .grid div:last-child{border-top-color:var(--line-strong)}
+.cols .grid span{position:absolute;right:calc(100% + 8px);top:-8px;font-size:11px;color:var(--subtle)}
+.col{flex:1;height:100%;display:flex;align-items:flex-end;position:relative;z-index:1}
+.col i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;transform-origin:bottom;transition:height .55s var(--ease-out),background-color .15s var(--ease)}
+.col:hover i{background:#1e3a8a}
+.cols-x{display:flex;justify-content:space-between;padding-left:34px;margin-top:8px;font-size:11px;color:var(--subtle)}
+.bars{margin-top:20px;display:grid;gap:14px}
+.bar-row{display:grid;gap:6px;cursor:default}
+.bar-row .top{display:flex;justify-content:space-between;font-size:13px}
+.bar-row .top span:first-child{color:var(--text)}
+.bar-row .top span:last-child{color:var(--muted)}
+.bar-track{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.bar-track i{display:block;height:100%;background:var(--accent);border-radius:0 3px 3px 0;width:0;transition:width .6s var(--ease-out)}
+.bar-row:hover .bar-track i{background:#1e3a8a}
+.teams{width:100%;border-collapse:collapse;font-size:13.5px}
+.teams th{text-align:left;font-weight:500;font-size:12px;color:var(--subtle);padding:10px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
+.teams td{padding:12px 20px;border-bottom:1px solid var(--line);color:var(--text)}
+.teams tr:last-child td{border-bottom:0}
+.teams td.r,.teams th.r{text-align:right}
+.trend{font-size:12.5px;font-weight:550}
+.trend.down{color:var(--ok)}
+.trend.up{color:var(--crit)}
+.sample{font-size:11.5px;color:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-weight:500}
+.tip{position:fixed;z-index:80;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;padding:7px 10px;border-radius:6px;box-shadow:var(--shadow-2);opacity:0;transform:translateY(4px);transition:opacity .12s var(--ease),transform .12s var(--ease);white-space:nowrap}
+.tip.show{opacity:1;transform:none}
+.tip b{font-weight:600}
+.tip span{color:#aab4c8}
+@media (max-width:900px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .kpi:nth-child(3){border-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .dash-grid{grid-template-columns:1fr}
+  .dash-cell + .dash-cell{border-left:0;border-top:1px solid var(--line)}
+  .teams .hide-sm{display:none}
+}
+
+/* security */
+.sec-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:64px;align-items:start}
+.sec-list{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:#fff}
+.sec-item{padding:24px;border-bottom:1px solid var(--line)}
+.sec-item:nth-child(odd){border-right:1px solid var(--line)}
+.sec-item:nth-last-child(-n+2){border-bottom:0}
+.sec-item svg{color:var(--ink)}
+.sec-item h3{font-size:15px;margin-top:16px;letter-spacing:-.01em}
+.sec-item p{font-size:14px;color:var(--muted);margin-top:6px}
+.flow{margin-top:36px;border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;background:#fff;font-size:13px}
+.flow-node{border:1px solid var(--line-strong);border-radius:8px;padding:9px 12px;background:#fff;color:var(--ink);font-weight:550;white-space:nowrap;text-align:center}
+.flow-node small{display:block;font-weight:400;color:var(--subtle);font-size:11.5px}
+.flow-boundary{border:1px dashed #a9c0f5;border-radius:10px;padding:20px 16px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;position:relative;background:var(--accent-soft)}
+.flow-boundary > em{position:absolute;top:-9px;left:12px;font-style:normal;font-size:11px;background:#fff;padding:0 6px;color:var(--accent);font-weight:600;border-radius:4px}
+.flow-h{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--subtle);min-width:56px}
+.flow-h i{display:block;width:100%;height:1px;background:var(--line-strong);position:relative}
+.flow-h i::after{content:"";position:absolute;right:-1px;top:-3px;border:3.5px solid transparent;border-left:5px solid var(--line-strong)}
+.flow-v{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:10px;height:44px;font-size:11px;color:var(--subtle)}
+.flow-v i{grid-column:2}
+.flow-v span{grid-column:3;line-height:1.3}
+.flow-v i{display:block;width:1px;height:100%;background:var(--line-strong);position:relative}
+.flow-v i::after{content:"";position:absolute;bottom:-1px;left:-3px;border:3.5px solid transparent;border-top:5px solid var(--line-strong)}
+.flow-out{display:flex;justify-content:center}
+@media (max-width:960px){.sec-grid{grid-template-columns:1fr;gap:40px}}
+@media (max-width:620px){
+  .sec-list{grid-template-columns:1fr}
+  .sec-item:nth-child(odd){border-right:0}
+  .sec-item:nth-last-child(2){border-bottom:1px solid var(--line)}
+  .flow-node{white-space:normal}
+}
+
+/* proof */
+.proof{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border-top:1px solid var(--ink)}
+.stat{padding:28px 28px 0 0}
+.stat + .stat{padding-left:28px;border-left:1px solid var(--line)}
+.stat .big{font-size:clamp(44px,5vw,60px);font-weight:600;color:var(--ink);letter-spacing:-.04em;line-height:1}
+.stat .big small{font-size:.45em;color:var(--subtle);font-weight:500;letter-spacing:-.01em;margin-left:4px}
+.stat h3{font-size:15px;margin-top:16px;letter-spacing:-.01em}
+.stat p{font-size:14px;color:var(--muted);margin-top:6px;max-width:300px}
+.footnote{margin-top:40px;font-size:12.5px;color:var(--subtle)}
+@media (max-width:760px){
+  .proof{grid-template-columns:1fr}
+  .stat + .stat{padding-left:0;border-left:0;border-top:1px solid var(--line);margin-top:28px}
+}
+
+/* cta */
+.cta{padding:96px 0;border-top:1px solid var(--line);background:var(--ink);color:#c5cdda}
+.cta-grid{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
+.cta h2{color:#fff;font-size:clamp(30px,3.4vw,42px);letter-spacing:-.03em;line-height:1.12;max-width:620px}
+.cta p{margin-top:16px;font-size:17px;max-width:560px;color:#a9b3c4}
+.cta .btn-primary{background:#fff;color:var(--ink);box-shadow:none}
+.cta .btn-primary:hover{background:#e8ecf3}
+.cta .btn-ghost{color:#fff;border-color:#2f3a51}
+.cta .btn-ghost:hover{background:#151f33}
+.cta .mail{margin-top:14px;font-size:13.5px;color:#8892a6}
+.cta .mail a{color:#d5dcea;border-bottom:1px solid #3a4560}
+
+/* footer */
+.footer{padding:48px 0 40px;font-size:13.5px;color:var(--muted)}
+.footer-grid{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.footer-links{display:flex;gap:48px;flex-wrap:wrap}
+.footer-links h4{font-size:12.5px;color:var(--subtle);font-weight:500;letter-spacing:0;margin-bottom:12px}
+.footer-links a{display:block;padding:3px 0;color:var(--text)}
+.footer-links a:hover{color:var(--accent)}
+.footer-bottom{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--subtle)}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important}
+}
+</style>
 </head>
 
-<body class="bg-white text-ink antialiased">
+<body>
 
-<!-- Header -->
-<header class="sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-line">
-<div class="mx-auto max-w-7xl px-4 py-4 flex items-center justify-between">
-
-<div class="flex items-center gap-3">
-<div class="h-10 w-10 rounded-xl bg-soft2 border border-line grid place-items-center">
-<span class="font-black text-accent">SR</span>
-</div>
-<div>
-<div class="font-semibold">SafeRail AI</div>
-<div class="text-xs text-muted">Proactive compliance guardrails</div>
-</div>
-</div>
-
-<nav class="hidden md:flex gap-6 text-sm text-muted">
-<a href="#product">Product</a>
-<a href="#proactive">Proactive vs reactive</a>
-<a href="#security">Security</a>
-<a href="#proof">Proof</a>
-</nav>
-
-<a href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request"
-class="px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:opacity-90">
-Request demo
-</a>
-
-</div>
+<!-- ============================================================ Header -->
+<header class="site-header" id="top">
+  <div class="wrap header-inner">
+    <a href="#top" class="brand" aria-label="SafeRail AI home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b1220"/><path d="M11 7v18M21 7v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8 12h16M8 20h16" stroke="#5b8cff" stroke-width="2.4" stroke-linecap="round"/></svg>
+      SafeRail AI
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#proactive">Proactive vs reactive</a>
+      <a href="#governance">Governance</a>
+      <a href="#security">Security</a>
+      <a href="#proof">Proof</a>
+    </nav>
+    <div class="header-cta">
+      <a class="btn btn-primary" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request demo</a>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="m1" d="M3 6h12"/><path class="m2" d="M3 12h12"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-nav" id="mobileNav">
+    <a href="#how">How it works</a>
+    <a href="#proactive">Proactive vs reactive</a>
+    <a href="#governance">Governance</a>
+    <a href="#security">Security</a>
+    <a href="#proof">Proof</a>
+    <a class="btn btn-primary" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request demo</a>
+  </div>
 </header>
 
+<main>
 
-<!-- Hero -->
-<section class="border-b border-line">
-<div class="mx-auto max-w-7xl px-4 py-16">
-
-<p class="text-sm text-muted">Built for regulated organizations</p>
-
-<h1 class="mt-4 text-4xl md:text-5xl font-semibold">
-Compliance that <span class="text-accent">prevents</span>, not detects.
-</h1>
-
-<p class="mt-5 text-lg text-muted max-w-2xl">
-SafeRail AI provides proactive guardrails by evaluating text in real time as employees type across email,
-chat, and AI tools—so issues are corrected before submission, not discovered weeks later.
-</p>
-
-<div class="mt-8 flex gap-3">
-<a href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request"
-class="px-5 py-3 rounded-xl bg-accent text-white font-semibold hover:opacity-90">
-Request demo
-</a>
-
-<a href="#proactive"
-class="px-5 py-3 rounded-xl border border-line hover:bg-soft">
-Why proactive matters
-</a>
-</div>
-
-<div class="mt-10 grid sm:grid-cols-3 gap-4">
-<div class="p-4 border border-line rounded-2xl">
-<div class="text-xs text-muted">Moment of control</div>
-<div class="font-semibold mt-1">Pre-send</div>
-</div>
-
-<div class="p-4 border border-line rounded-2xl">
-<div class="text-xs text-muted">Coverage</div>
-<div class="font-semibold mt-1">Email • Chat • AI</div>
-</div>
-
-<div class="p-4 border border-line rounded-2xl">
-<div class="text-xs text-muted">Privacy model</div>
-<div class="font-semibold mt-1">Local inference</div>
-</div>
-</div>
-
-</div>
+<!-- ============================================================ Hero -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow"><span class="rule" aria-hidden="true"></span>Built for regulated organizations</p>
+        <h1>Compliance risk, caught <span class="hl">as it’s typed.</span></h1>
+      </div>
+      <div>
+        <p class="hero-lede">SafeRail evaluates text in real time as employees write across email, chat, and AI tools — flagging policy risk and guiding the fix before anything is sent, not weeks later in an audit.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request demo
+            <svg class="arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7h9M8 3.5 11.5 7 8 10.5"/></svg>
+          </a>
+          <a class="btn btn-secondary btn-lg" href="#how">How it works</a>
+        </div>
+      </div>
+    </div>
+    <dl class="facts">
+      <div class="fact"><dt>Moment of control</dt><dd>Pre-send, while writing</dd></div>
+      <div class="fact"><dt>Coverage</dt><dd>Email · Chat · AI tools</dd></div>
+      <div class="fact"><dt>Privacy model</dt><dd>Local inference</dd></div>
+    </dl>
+  </div>
 </section>
 
+<!-- ============================================================ Live console -->
+<section class="demo" aria-labelledby="demo-title">
+  <div class="wrap">
+    <h2 id="demo-title" class="sr-only">Live detection demo</h2>
+    <div class="console" id="console">
+      <div class="console-bar">
+        <div class="tabs" role="tablist" aria-label="Channel">
+          <span class="tab-ind" aria-hidden="true"></span>
+          <button class="tab" role="tab" aria-selected="true" data-scenario="email" id="tab-email" aria-controls="composer">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5"/><path d="m2.5 4.5 5.5 4 5.5-4" stroke-linejoin="round"/></svg>
+            Email
+          </button>
+          <button class="tab" role="tab" aria-selected="false" data-scenario="chat" id="tab-chat" aria-controls="composer" tabindex="-1">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.25 3.75c0-.83.67-1.5 1.5-1.5h8.5c.83 0 1.5.67 1.5 1.5v6c0 .83-.67 1.5-1.5 1.5H6.5L3.5 13.75v-2.5h0a1.25 1.25 0 0 1-1.25-1.25z"/></svg>
+            <span class="lbl-long">Team chat</span><span class="lbl-short">Chat</span>
+          </button>
+          <button class="tab" role="tab" aria-selected="false" data-scenario="ai" id="tab-ai" aria-controls="composer" tabindex="-1">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.75v2.5M8 11.75v2.5M1.75 8h2.5M11.75 8h2.5"/><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5"/></svg>
+            <span class="lbl-long">AI assistant</span><span class="lbl-short">AI</span>
+          </button>
+        </div>
+        <div class="engine" aria-hidden="true">
+          <span class="item"><span class="dot"></span>Guardrail active</span>
+          <span class="sep hide-sm"></span>
+          <span class="item hide-sm">On-device</span>
+          <span class="sep"></span>
+          <span class="item">Last scan <span class="lat num" id="lat">—</span></span>
+        </div>
+      </div>
 
-<!-- Product -->
-<section id="product" class="border-b border-line">
-<div class="mx-auto max-w-7xl px-4 py-16">
+      <div class="console-body">
+        <div class="composer" id="composer" role="tabpanel" aria-labelledby="tab-email">
+          <div class="compose-meta" id="meta"></div>
+          <div class="editor" id="editor">
+            <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+            <textarea id="draft" spellcheck="false" aria-label="Draft message. Policy risk is detected as you type." placeholder="Start typing…"></textarea>
+          </div>
+          <div class="compose-foot">
+            <div class="verdict clear" id="verdict" aria-live="polite">
+              <span class="ic" aria-hidden="true"></span><span class="txt"></span>
+            </div>
+            <button class="send" id="send" data-state="ready" type="button"></button>
+          </div>
+        </div>
 
-<h2 class="text-3xl font-semibold">Product</h2>
-
-<p class="mt-4 text-muted max-w-2xl">
-SafeRail is a compliance companion that flags policy risk while content is written and helps employees
-correct issues before anything leaves the organization.
-</p>
-
-<div class="mt-10 grid lg:grid-cols-3 gap-6">
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">Proactive guardrails</div>
-<div class="text-lg font-semibold mt-2">Prevent issues early</div>
-<p class="mt-3 text-sm text-muted">
-Identify policy conflicts before submission or external sharing.
-</p>
-</div>
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">Policy-to-rules</div>
-<div class="text-lg font-semibold mt-2">Real-time enforcement</div>
-<p class="mt-3 text-sm text-muted">
-Convert internal policies into structured rules evaluated instantly.
-</p>
-</div>
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">Governance</div>
-<div class="text-lg font-semibold mt-2">Visibility and reporting</div>
-<p class="mt-3 text-sm text-muted">
-Track prevented risks and policy hotspots across teams.
-</p>
-</div>
-
-</div>
-</div>
+        <aside class="panel" aria-label="Findings">
+          <div class="panel-head">
+            <h3>Findings <span class="count num" id="count">0</span></h3>
+            <button class="link-btn" id="resolveAll" type="button" disabled>Resolve all</button>
+          </div>
+          <div class="list" id="list">
+            <div class="empty show" id="empty">
+              <span class="seal" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 9.5 3 3 6-7"/></svg></span>
+              <strong>No policy risk detected</strong>
+              <span>Findings appear here the moment a rule matches.</span>
+            </div>
+          </div>
+          <div class="panel-foot"><span><span id="ruleCount">9</span> rules evaluated per keystroke</span><span class="mono" id="charCount">0 chars</span></div>
+        </aside>
+      </div>
+    </div>
+    <div class="demo-note">
+      <span>Interactive demo. Click into the draft to edit it — detection runs entirely in your browser and nothing is transmitted.</span>
+      <button type="button" id="replay">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-3.98"/><path d="M2.5 2.5v3h3"/></svg>
+        Replay scenario
+      </button>
+    </div>
+    <noscript><p class="demo-note">Enable JavaScript to try the live detection demo.</p></noscript>
+  </div>
 </section>
 
+<!-- ============================================================ How it works -->
+<section class="section" id="how">
+  <div class="wrap">
+    <p class="kicker">How it works</p>
+    <h2>Written policy in, real-time guardrails out.</h2>
+    <p class="intro">SafeRail is a compliance companion that flags policy risk while content is written and helps employees correct it before anything leaves the organization.</p>
 
-<!-- Proactive vs Reactive -->
-<section id="proactive" class="border-b border-line">
-<div class="mx-auto max-w-7xl px-4 py-16">
-
-<h2 class="text-3xl font-semibold">Proactive vs reactive</h2>
-
-<p class="mt-4 text-muted max-w-2xl">
-Most compliance systems detect issues after they happen. SafeRail prevents them before they occur.
-</p>
-
-<div class="mt-10 grid lg:grid-cols-2 gap-6">
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">Reactive systems</div>
-<div class="text-lg font-semibold mt-2">Detect after the fact</div>
-<ul class="mt-4 text-sm text-muted space-y-2">
-<li>• Found during audits or reviews</li>
-<li>• Remediation required post-incident</li>
-<li>• Exposure risk already exists</li>
-</ul>
-</div>
-
-<div class="p-6 border border-line rounded-3xl bg-soft">
-<div class="text-sm text-muted">Proactive approach</div>
-<div class="text-lg font-semibold mt-2">Prevent at the source</div>
-<ul class="mt-4 text-sm text-muted space-y-2">
-<li>• Real-time detection while writing</li>
-<li>• Immediate correction guidance</li>
-<li>• Reduced incident probability</li>
-</ul>
-</div>
-
-</div>
-</div>
+    <div class="steps">
+      <div class="step">
+        <span class="n">01</span>
+        <div class="glyph" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 1.75h6.5L14 5.25v11H4z"/><path d="M10.25 1.75v3.75H14M6.5 9h5M6.5 12h5" stroke-linecap="round"/></svg></div>
+        <h3>Policies become rules</h3>
+        <p>Internal policies and supervisory procedures are converted into structured rules — scoped by channel, team, and severity — that your compliance team reviews and approves.</p>
+      </div>
+      <div class="step">
+        <span class="n">02</span>
+        <div class="glyph" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 9h2.5l2-5 3.5 10 2-5H16"/></svg></div>
+        <h3>Evaluated as people write</h3>
+        <p>Rules run continuously while text is composed in email, chat, and AI tools. Risk is surfaced inline, at the exact phrase, before the send button is pressed.</p>
+      </div>
+      <div class="step">
+        <span class="n">03</span>
+        <div class="glyph" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.75 3 4v4.5c0 3.6 2.5 6.6 6 7.75 3.5-1.15 6-4.15 6-7.75V4z"/><path d="m6.25 9 2 2 3.5-4"/></svg></div>
+        <h3>Corrected before send</h3>
+        <p>Employees see why something was flagged and a compliant alternative. High-severity rules can hold the message until the issue is resolved.</p>
+      </div>
+    </div>
+  </div>
 </section>
 
-
-<!-- Security -->
-<section id="security" class="border-b border-line">
-<div class="mx-auto max-w-7xl px-4 py-16">
-
-<h2 class="text-3xl font-semibold">Security & privacy</h2>
-
-<p class="mt-4 text-muted max-w-2xl">
-SafeRail supports privacy-preserving local inference so sensitive information remains inside your
-organization.
-</p>
-
-<div class="mt-10 grid lg:grid-cols-2 gap-6">
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">Data control</div>
-<div class="text-lg font-semibold mt-2">Keep sensitive content internal</div>
-</div>
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">Efficiency</div>
-<div class="text-lg font-semibold mt-2">Lower infrastructure overhead</div>
-</div>
-
-</div>
-</div>
+<!-- ============================================================ Rules -->
+<section class="section tint" id="rules">
+  <div class="wrap rules-grid">
+    <div>
+      <p class="kicker">Policy-to-rules</p>
+      <h2>Rules your compliance team can read, review, and sign off.</h2>
+      <p class="intro">No black box. Every detection traces back to a versioned rule tied to the obligation it enforces, so you can explain exactly why a message was held.</p>
+      <ul class="checks">
+        <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><div><strong>Versioned and auditable</strong>Changes are reviewed and approved like any other control.</div></li>
+        <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><div><strong>Scoped precisely</strong>Apply rules by channel, business unit, or role — not one global filter.</div></li>
+        <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><div><strong>Graduated actions</strong>Inform, warn, or hold until resolved — matched to the severity of the risk.</div></li>
+      </ul>
+    </div>
+    <div class="code" role="figure" aria-label="Example rule definition">
+      <div class="code-bar"><span class="file">rules/communications/promissory.yaml</span><span class="status"><i></i>Approved · v3</span></div>
+<pre><code><span class="ln"><span class="tk-k">rule</span><span class="tk-p">:</span> <span class="tk-v">COM-2210</span></span><span class="ln"><span class="tk-k">title</span><span class="tk-p">:</span> <span class="tk-s">Promissory or guarantee language</span></span><span class="ln"><span class="tk-k">obligation</span><span class="tk-p">:</span> <span class="tk-s">FINRA Rule 2210 — fair and balanced</span></span><span class="ln"><span class="tk-k">severity</span><span class="tk-p">:</span> <span class="tk-v">high</span></span><span class="ln"><span class="tk-k">channels</span><span class="tk-p">:</span> <span class="tk-p">[</span>email<span class="tk-p">,</span> chat<span class="tk-p">,</span> ai_tools<span class="tk-p">]</span></span><span class="ln"><span class="tk-k">applies_to</span><span class="tk-p">:</span> <span class="tk-p">[</span>wealth_advisory<span class="tk-p">,</span> institutional_sales<span class="tk-p">]</span></span><span class="ln"> </span><span class="ln"><span class="tk-k">detect</span><span class="tk-p">:</span></span><span class="ln">  <span class="tk-k">any</span><span class="tk-p">:</span></span><span class="ln">    <span class="tk-p">-</span> <span class="tk-k">intent</span><span class="tk-p">:</span> <span class="tk-s">promises_investment_performance</span></span><span class="ln">    <span class="tk-p">-</span> <span class="tk-k">phrases</span><span class="tk-p">:</span> <span class="tk-p">[</span><span class="tk-s">"guaranteed returns"</span><span class="tk-p">,</span> <span class="tk-s">"risk-free"</span><span class="tk-p">]</span></span><span class="ln"> </span><span class="ln"><span class="tk-k">action</span><span class="tk-p">:</span> <span class="tk-v">hold_until_resolved</span></span><span class="ln"><span class="tk-k">guidance</span><span class="tk-p">:</span> <span class="tk-s">&gt;</span></span><span class="ln">  <span class="tk-s">Describe targets and risks; never promise outcomes.</span></span><span class="ln"><span class="tk-k">report</span><span class="tk-p">:</span> <span class="tk-p">[</span>rule<span class="tk-p">,</span> severity<span class="tk-p">,</span> channel<span class="tk-p">,</span> team<span class="tk-p">]</span>  <span class="tk-c"># metadata only</span></span></code></pre>
+    </div>
+  </div>
 </section>
 
+<!-- ============================================================ Proactive vs reactive -->
+<section class="section" id="proactive">
+  <div class="wrap">
+    <p class="kicker">Proactive vs reactive</p>
+    <h2>Most controls find the problem after it ships. SafeRail closes the window.</h2>
+    <p class="intro">Surveillance and audits detect issues after a message is already delivered. By then the exposure exists and remediation is the only option.</p>
 
-<!-- Proof -->
-<section id="proof" class="border-b border-line">
-<div class="mx-auto max-w-7xl px-4 py-16">
+    <div class="lifecycle" id="lifecycle" role="img" aria-label="Message lifecycle. Reactive review detects issues at the surveillance stage, days to weeks after sending. SafeRail detects and corrects them while drafting, before the message is sent.">
+      <div class="lc-inner">
+        <div class="lc-stages" aria-hidden="true">
+          <div></div><div>Drafted</div><div>Sent</div><div>Delivered &amp; archived</div><div>Surveillance sample</div><div>Review &amp; remediation</div>
+        </div>
+        <div class="lc-row" aria-hidden="true">
+          <div class="lc-label">Reactive review<span>Post-send detection</span></div>
+          <div class="lc-track">
+            <div class="lc-line"></div>
+            <div class="lc-exposure" style="left:20%;width:60%"></div>
+            <div class="lc-pin bad" style="left:80%"></div>
+            <div class="lc-note top d1" style="left:20%"><strong>Exposure window</strong></div>
+            <div class="lc-note bottom d1" style="left:calc(80% - 132px)">Detected days to weeks later</div>
+          </div>
+        </div>
+        <div class="lc-row" aria-hidden="true">
+          <div class="lc-label">SafeRail<span>Pre-send prevention</span></div>
+          <div class="lc-track">
+            <div class="lc-line"></div>
+            <div class="lc-pin good" style="left:10%"></div>
+            <div class="lc-note top d0" style="left:calc(10% - 7px)"><strong>Detected &amp; corrected</strong></div>
+            <div class="lc-note bottom d0" style="left:calc(10% - 7px)">No exposure — nothing risky was sent</div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-<h2 class="text-3xl font-semibold">Proof</h2>
+    <div class="compare">
+      <div class="cmp re">
+        <h3>Reactive systems</h3>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8"/></svg>Found during audits or periodic reviews</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8"/></svg>Remediation required post-incident</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8"/></svg>Exposure already exists when flagged</li>
+        </ul>
+      </div>
+      <div class="cmp pro">
+        <h3>SafeRail</h3>
+        <ul>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>Real-time detection while writing</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>Immediate, specific correction guidance</li>
+          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>Reduced incident probability at the source</li>
+        </ul>
+      </div>
+    </div>
 
-<p class="mt-4 text-muted max-w-2xl">
-Initial testing and pilot usage demonstrate measurable performance and real-world detection capability.
-</p>
-
-<div class="mt-10 grid md:grid-cols-3 gap-6">
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">Rule detection accuracy</div>
-<div class="text-3xl font-semibold mt-2">92%</div>
-<p class="mt-2 text-sm text-muted">Measured across structured test dataset scenarios.</p>
-</div>
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">Risks identified in pilot</div>
-<div class="text-3xl font-semibold mt-2">93</div>
-<p class="mt-2 text-sm text-muted">Flagged within a two-week enterprise pilot.</p>
-</div>
-
-<div class="p-6 border border-line rounded-3xl">
-<div class="text-sm text-muted">User confidence score</div>
-<div class="text-3xl font-semibold mt-2">4.6 / 5</div>
-<p class="mt-2 text-sm text-muted">Average rating from pilot participants.</p>
-</div>
-
-</div>
-</div>
+    <div class="coverage">
+      <div class="cov">
+        <div class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5"/><path d="m2.5 4.5 5.5 4 5.5-4" stroke-linejoin="round"/></svg></div>
+        <h3>Email</h3>
+        <p>Client and counterparty correspondence checked before it leaves the outbox, including external-recipient context.</p>
+        <div class="ex">promissory · MNPI · off-channel</div>
+      </div>
+      <div class="cov">
+        <div class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.25 3.75c0-.83.67-1.5 1.5-1.5h8.5c.83 0 1.5.67 1.5 1.5v6c0 .83-.67 1.5-1.5 1.5H6.5L3.5 13.75v-2.5a1.25 1.25 0 0 1-1.25-1.25z"/></svg></div>
+        <h3>Team chat</h3>
+        <p>Fast, informal messages are where sensitive data slips. Guardrails keep pace with the conversation.</p>
+        <div class="ex">PII · payment data · credentials</div>
+      </div>
+      <div class="cov">
+        <div class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.75v2.5M8 11.75v2.5M1.75 8h2.5M11.75 8h2.5"/><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5"/></svg></div>
+        <h3>AI tools</h3>
+        <p>Prompts are evaluated before they reach a third-party model, so regulated data stays out of external systems.</p>
+        <div class="ex">PHI · confidential · MNPI</div>
+      </div>
+    </div>
+  </div>
 </section>
 
+<!-- ============================================================ Governance -->
+<section class="section tint" id="governance">
+  <div class="wrap">
+    <div class="head-split">
+      <div>
+        <p class="kicker">Governance</p>
+        <h2>See prevented risk, not just incidents.</h2>
+        <p class="intro">Track what was caught, where policy hotspots form across teams, and how quickly employees resolve guidance — evidence your program is working.</p>
+      </div>
+    </div>
 
-<!-- Footer -->
-<footer class="py-10">
-<div class="mx-auto max-w-7xl px-4 flex justify-between items-center">
+    <div class="dash" id="dash">
+      <div class="dash-bar">
+        <div class="ttl">Prevention overview <span class="sample">Sample data</span></div>
+        <div class="seg" role="group" aria-label="Time range">
+          <button type="button" data-range="7" aria-pressed="false">7 days</button>
+          <button type="button" data-range="30" aria-pressed="true">30 days</button>
+          <button type="button" data-range="90" aria-pressed="false">90 days</button>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="l">Risks prevented</div><div class="v num" data-k="prevented">—</div><div class="d" data-k="prevented-d">&nbsp;</div></div>
+        <div class="kpi"><div class="l">Messages held before send</div><div class="v num" data-k="held">—</div><div class="d">High and critical severity</div></div>
+        <div class="kpi"><div class="l">Resolved in-line</div><div class="v num" data-k="resolved">—</div><div class="d">Fixed without escalation</div></div>
+        <div class="kpi"><div class="l">Median time to resolve</div><div class="v num" data-k="median">—</div><div class="d">From flag to corrected draft</div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-cell">
+          <h4>Risks prevented over time</h4>
+          <div class="sub" id="colsSub">Daily</div>
+          <div class="cols" id="cols"><div class="grid" id="colsGrid"></div></div>
+          <div class="cols-x" id="colsX"></div>
+        </div>
+        <div class="dash-cell">
+          <h4>Top policies triggered</h4>
+          <div class="sub">Share of prevented events</div>
+          <div class="bars" id="bars"></div>
+        </div>
+      </div>
+      <table class="teams" aria-label="Policy hotspots by team">
+        <thead><tr><th>Team</th><th class="r">Events</th><th class="hide-sm">Most frequent policy</th><th class="r">vs. prior period</th></tr></thead>
+        <tbody id="teams"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
-<div class="flex items-center gap-3">
-<div class="h-9 w-9 rounded-xl bg-soft2 border border-line grid place-items-center">
-<span class="font-black text-accent">SR</span>
-</div>
-<div>
-<div class="font-semibold">SafeRail AI</div>
-<div class="text-xs text-muted">Proactive compliance guardrails</div>
-</div>
-</div>
+<!-- ============================================================ Security -->
+<section class="section" id="security">
+  <div class="wrap sec-grid">
+    <div>
+      <p class="kicker">Security &amp; privacy</p>
+      <h2>Sensitive content stays inside your organization.</h2>
+      <p class="intro">SafeRail supports privacy-preserving local inference: text is evaluated where it’s written, not shipped to a central service to be scanned.</p>
+      <div class="flow" aria-label="Data flow">
+        <div class="flow-boundary">
+          <em>Your environment</em>
+          <div class="flow-node">Employee draft<small>email · chat · AI</small></div>
+          <div class="flow-h"><span>text</span><i></i></div>
+          <div class="flow-node">Local inference<small>rules + model</small></div>
+        </div>
+        <div class="flow-v"><i></i><span>event metadata only</span></div>
+        <div class="flow-out"><div class="flow-node">Governance console<small>reporting · hotspots · trends</small></div></div>
+      </div>
+    </div>
+    <div class="sec-list">
+      <div class="sec-item">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.75" rx="1.5"/><path d="M6.75 8.5V6.25a3.25 3.25 0 0 1 6.5 0V8.5"/></svg>
+        <h3>Data control</h3>
+        <p>Keep sensitive content internal. Detection doesn’t require message bodies to leave your boundary.</p>
+      </div>
+      <div class="sec-item">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="9" rx="1.5"/><path d="M7 16.5h6M10 13v3.5" stroke-linecap="round"/></svg>
+        <h3>Local inference</h3>
+        <p>Evaluation runs close to the user, so guidance appears while typing rather than after a round trip.</p>
+      </div>
+      <div class="sec-item">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 16.5h14M5.5 13.5v-4M10 13.5v-8M14.5 13.5V8"/></svg>
+        <h3>Lower infrastructure overhead</h3>
+        <p>No central content pipeline to scale, store, or secure for every message your organization writes.</p>
+      </div>
+      <div class="sec-item">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.75h12v12.5H4z"/><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" stroke-linecap="round"/></svg>
+        <h3>Metadata-first reporting</h3>
+        <p>Governance reporting is built on event metadata — rule, severity, channel, team — for oversight without bulk content collection.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-<div class="text-sm text-muted">
-© <span id="year"></span> SafeRail AI
-</div>
+<!-- ============================================================ Proof -->
+<section class="section tint" id="proof">
+  <div class="wrap">
+    <p class="kicker">Proof</p>
+    <h2>Measured in testing. Validated in a live pilot.</h2>
+    <p class="intro">Initial testing and pilot usage demonstrate measurable performance and real-world detection capability.</p>
+    <div class="proof">
+      <div class="stat">
+        <div class="big num">92<small>%</small></div>
+        <h3>Rule detection accuracy</h3>
+        <p>Measured across structured test dataset scenarios.</p>
+      </div>
+      <div class="stat">
+        <div class="big num">93</div>
+        <h3>Risks identified in pilot</h3>
+        <p>Flagged within a two-week enterprise pilot.</p>
+      </div>
+      <div class="stat">
+        <div class="big num">4.6<small>/ 5</small></div>
+        <h3>User confidence score</h3>
+        <p>Average rating from pilot participants.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-</div>
+<!-- ============================================================ CTA -->
+<section class="cta">
+  <div class="wrap cta-grid">
+    <div>
+      <h2>See SafeRail run against your own policies.</h2>
+      <p>Bring a policy document. We’ll show you the rules it produces and how they behave in real time across your channels.</p>
+    </div>
+    <div>
+      <div class="hero-actions" style="margin-top:0">
+        <a class="btn btn-primary btn-lg" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request demo
+          <svg class="arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7h9M8 3.5 11.5 7 8 10.5"/></svg>
+        </a>
+        <a class="btn btn-ghost btn-lg" href="#top">Try the live demo</a>
+      </div>
+      <p class="mail">Or write to <a href="mailto:hello@saferail.ai">hello@saferail.ai</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================ Footer -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a href="#top" class="brand">
+          <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b1220"/><path d="M11 7v18M21 7v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8 12h16M8 20h16" stroke="#5b8cff" stroke-width="2.4" stroke-linecap="round"/></svg>
+          SafeRail AI
+        </a>
+        <p style="margin-top:10px;max-width:280px">Proactive compliance guardrails for regulated organizations.</p>
+      </div>
+      <div class="footer-links">
+        <div>
+          <h4>Product</h4>
+          <a href="#how">How it works</a>
+          <a href="#rules">Policy-to-rules</a>
+          <a href="#governance">Governance</a>
+        </div>
+        <div>
+          <h4>Company</h4>
+          <a href="#security">Security &amp; privacy</a>
+          <a href="#proof">Proof</a>
+          <a href="mailto:hello@saferail.ai">Contact</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> SafeRail AI. All rights reserved.</span>
+      <span>Demo content and dashboard figures on this page are illustrative.</span>
+    </div>
+  </div>
 </footer>
 
-<script>
-document.getElementById("year").textContent = new Date().getFullYear();
-</script>
+<div class="tip" id="tip" role="tooltip"></div>
 
+<script>
+(() => {
+'use strict';
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const EASE = 'cubic-bezier(.2,0,0,1)';
+
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* ---------------------------------------------------------------- header */
+const header = $('.site-header');
+const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 4);
+addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+const menuBtn = $('#menuBtn'), mobileNav = $('#mobileNav');
+function setMenu(open){
+  menuBtn.setAttribute('aria-expanded', open);
+  menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  mobileNav.classList.toggle('open', open);
+  mobileNav.style.height = open ? mobileNav.scrollHeight + 'px' : '0px';
+}
+menuBtn.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+$$('a', mobileNav).forEach(a => a.addEventListener('click', () => setMenu(false)));
+
+/* ================================================================ DETECTION ENGINE
+   Each rule: pattern (global regex), optional validator, severity, and an
+   optional fix. Severity "critical" and "high" hold the message.            */
+function luhn(digits){
+  let sum = 0, alt = false;
+  for (let i = digits.length - 1; i >= 0; i--){
+    let n = +digits[i];
+    if (alt){ n *= 2; if (n > 9) n -= 9; }
+    sum += n; alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+const keepCase = (orig, repl) => /^[A-Z]/.test(orig) ? repl[0].toUpperCase() + repl.slice(1) : repl;
+
+const RULES = [
+  { id:'PII-SSN', title:'Social Security number', severity:'critical', framework:'GLBA · State privacy law',
+    re:/\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b/g,
+    guidance:'Collect identity documents through the secure client portal, never in messages.',
+    fix:{ label:'Mask', apply:m => 'XXX-XX-' + m.slice(-4) } },
+
+  { id:'PCI-PAN', title:'Payment card number', severity:'critical', framework:'PCI DSS',
+    re:/\b(?:\d[ -]?){12,18}\d\b/g,
+    validate:m => { const d = m.replace(/\D/g,''); return d.length >= 13 && d.length <= 19 && luhn(d); },
+    guidance:'Card data must never appear in chat or email. Reference the account instead.',
+    fix:{ label:'Replace', apply:m => '[card ending ' + m.replace(/\D/g,'').slice(-4) + ']' } },
+
+  { id:'SEC-CRED', title:'Credential shared in message', severity:'critical', framework:'Information security policy',
+    re:/\b(?:password|passcode|pwd)\s*[:=]\s*\S+|\bAKIA[0-9A-Z]{16}\b|\bsk-[A-Za-z0-9]{20,}\b/gi,
+    guidance:'Share access through the password manager. Rotate this credential.',
+    fix:{ label:'Remove', apply:m => /^(password|passcode|pwd)/i.test(m) ? m.replace(/\s*[:=]\s*\S+$/, ' shared via the password manager') : '[credential removed]' } },
+
+  { id:'COM-2210', title:'Promissory or guarantee language', severity:'high', framework:'FINRA Rule 2210',
+    re:/\b(?:guaranteed?\s+(?:returns?|profits?|income|gains?|yield)|risk[- ]free|can(?:'|’)?t\s+lose|no\s+downside|sure\s+thing)\b/gi,
+    guidance:'Communications must be fair and balanced. Describe targets and risks; never promise outcomes.',
+    fix:{ label:'Rephrase', apply:m => {
+      const l = m.toLowerCase();
+      let r = l.startsWith('guarantee') ? l.replace(/guaranteed?/, 'target')
+            : l.startsWith('risk') ? 'lower-risk'
+            : l.startsWith('no') ? 'limited downside'
+            : l.startsWith('sure') ? 'strong candidate'
+            : 'expected to hold up well';
+      return keepCase(m, r);
+    } } },
+
+  { id:'MNPI-10B5', title:'Possible material non-public information', severity:'high', framework:'SEC Rule 10b-5',
+    re:/\b(?:not\s+public\s+yet|isn(?:'|’)?t\s+public\s+yet|before\s+(?:it(?:'|’)?s|the|its)\s+(?:announced|announcement|public)|unannounced|keep\s+this\s+quiet)\b/gi,
+    guidance:'Remove references to unannounced transactions, or route through Legal before sending.',
+    fix:{ label:'Remove sentence', sentence:true } },
+
+  { id:'REC-17A4', title:'Off-channel communication', severity:'high', framework:'SEC Rule 17a-4 · FINRA 4511',
+    re:/\b(?:(?:text|message|call|ping)\s+me\s+on\s+(?:whats\s?app|signal|telegram|wechat|imessage)|whats\s?app|telegram|wechat|my\s+personal\s+(?:email|phone|cell|number))\b/gi,
+    guidance:'Business communications must stay on approved, archived channels.',
+    fix:{ label:'Use desk line', apply:m => keepCase(m, 'call my desk line') } },
+
+  { id:'PHI-MRN', title:'Medical record number', severity:'critical', framework:'HIPAA Privacy Rule',
+    re:/\bMRN[:#\s]*\d{6,10}\b/gi,
+    guidance:'Identifiers must not be sent to third-party tools without a BAA in place.',
+    fix:{ label:'Redact', apply:() => 'MRN [redacted]' } },
+
+  { id:'PHI-DX', title:'Health condition linked to a patient', severity:'high', framework:'HIPAA Privacy Rule',
+    re:/\b(?:diagnosed\s+with|diagnosis\s+of|treated\s+for)\s+[^,.;\n]+/gi,
+    guidance:'De-identify clinical details before using external AI tools.',
+    fix:{ label:'Redact', apply:m => m.replace(/^(\S+\s+\S+)\s+.*$/s, '$1 [condition redacted]') } },
+
+  { id:'CLS-INT', title:'Internal classification label', severity:'medium', framework:'Data classification policy',
+    re:/\b(?:internal\s+only|strictly\s+confidential|confidential|do\s+not\s+distribute)\b/gi,
+    guidance:'Content marked internal shouldn’t be shared with external recipients or tools.',
+    fix:null }
+];
+$('#ruleCount').textContent = RULES.length;
+
+const SEV_RANK = { critical:0, high:1, medium:2 };
+
+function scan(text){
+  const raw = [];
+  for (const rule of RULES){
+    rule.re.lastIndex = 0;
+    let m;
+    while ((m = rule.re.exec(text))){
+      if (!m[0]) { rule.re.lastIndex++; continue; }
+      if (rule.validate && !rule.validate(m[0])) continue;
+      raw.push({ rule, start:m.index, end:m.index + m[0].length, text:m[0] });
+    }
+  }
+  raw.sort((a,b) => a.start - b.start || SEV_RANK[a.rule.severity] - SEV_RANK[b.rule.severity]);
+  const out = [], seen = new Map();
+  let lastEnd = -1;
+  for (const f of raw){
+    if (f.start < lastEnd) continue;           // drop overlaps; higher severity wins via sort
+    lastEnd = f.end;
+    const base = f.rule.id + '|' + f.text.toLowerCase();
+    const n = (seen.get(base) || 0) + 1; seen.set(base, n);
+    f.key = base + '|' + n;
+    out.push(f);
+  }
+  return out;
+}
+
+/* ================================================================ SCENARIOS */
+const SCENARIOS = {
+  email: {
+    send:'Send',
+    meta:`<div class="meta-row"><span class="k">To</span><span class="v">Marcus Ortega <span class="addr">&lt;m.ortega@northwind-capital.com&gt;</span></span><span class="tag warn">External</span></div>
+          <div class="meta-row"><span class="k">Subject</span><span class="v">Follow-up on the structured note</span></div>`,
+    script:[
+      { type:"Hi Marcus,\n\nThanks for your time this morning. As discussed, the structured note offers guaranteed returns of 8% a year, so it's a risk-free way to add yield to the portfolio.\n\nAlso, the Halvorsen deal is signed but not public yet, so this week is the time to add exposure.\n\nIf easier, text me on WhatsApp and I'll walk you through the terms.\n\nBest,\nDana" }
+    ]
+  },
+  chat: {
+    send:'Send',
+    meta:`<div class="meta-row"><span class="k">Channel</span><span class="v"># client-onboarding</span><span class="tag">14 members</span></div>`,
+    script:[
+      { type:"@Priya can you finish the KYC file for the Lindqvist account today? SSN is 512-44-6789 and the card on file is 4111 1111 1111 1111.\n\nPortal login is password: Spring2026! — I'll change it after you're done." }
+    ]
+  },
+  ai: {
+    send:'Submit prompt',
+    meta:`<div class="meta-row"><span class="k">Tool</span><span class="v">External AI assistant</span><span class="tag warn">Third-party</span></div>`,
+    script:[
+      { type:"Summarize this for a referral letter, under 150 words:\n\n" },
+      { paste:"Patient: Elena Brandt, MRN 00482913. Diagnosed with type 2 diabetes in March 2026; responding well to metformin. Follow-up in 8 weeks." },
+      { type:"\n\nThen draft a short note to the board. The Halvorsen deal is internal only and not public yet." }
+    ]
+  }
+};
+
+/* ================================================================ CONSOLE UI */
+const draft = $('#draft'), backdrop = $('#backdrop'), list = $('#list'), empty = $('#empty');
+const countEl = $('#count'), latEl = $('#lat'), verdict = $('#verdict'), sendBtn = $('#send');
+const resolveAllBtn = $('#resolveAll'), charCount = $('#charCount'), meta = $('#meta');
+
+const state = {
+  scenario:'email',
+  findings:[],
+  ignored:new Set(),
+  seenKeys:new Set(),     // keys already drawn (so only new marks animate)
+  activeKey:null,
+  flash:null,             // {start,end} recently fixed range
+  typing:false,
+  caret:false,
+  sent:false,
+};
+const cards = new Map();  // key -> element
+
+function run(){
+  const text = draft.value;
+  // browsers coarsen performance.now(), so time a small batch and report the mean
+  const N = 8, t0 = performance.now();
+  let found;
+  for (let k = 0; k < N; k++) found = scan(text);
+  const dt = (performance.now() - t0) / N;
+  state.findings = found.filter(f => !state.ignored.has(f.key));
+  latEl.textContent = (dt < 0.01 ? '<0.01' : dt.toFixed(2)) + ' ms';
+  charCount.textContent = text.length.toLocaleString() + ' chars';
+  drawBackdrop(text);
+  drawList();
+  drawVerdict();
+}
+
+function drawBackdrop(text){
+  const fs = state.findings;
+  const pieces = [];
+  let i = 0;
+  const flash = state.flash;
+  const nextSeen = new Set();
+  const segs = fs.map(f => ({ s:f.start, e:f.end, f }));
+  if (flash && !segs.some(x => x.s < flash.end && x.e > flash.start)) segs.push({ s:flash.start, e:flash.end, flash:true });
+  segs.sort((a,b) => a.s - b.s);
+  for (const seg of segs){
+    if (seg.s < i) continue;
+    pieces.push(esc(text.slice(i, seg.s)));
+    const inner = esc(text.slice(seg.s, seg.e));
+    if (seg.flash){
+      pieces.push(`<span class="fixed">${inner}</span>`);
+    } else {
+      const f = seg.f;
+      const cls = [f.rule.severity];
+      if (!state.seenKeys.has(f.key)) cls.push('new');
+      if (state.activeKey === f.key) cls.push('active');
+      nextSeen.add(f.key);
+      pieces.push(`<mark class="${cls.join(' ')}" data-key="${esc(f.key)}">${inner}</mark>`);
+    }
+    i = seg.e;
+  }
+  pieces.push(esc(text.slice(i)));
+  if (state.caret) pieces.push(`<span class="caret${state.typing ? '' : ' idle'}"></span>`);
+  backdrop.innerHTML = pieces.join('') + '\u200b\n';
+  state.seenKeys = nextSeen;
+  // keep the textarea exactly the size of the rendered backdrop
+  draft.style.height = backdrop.offsetHeight + 'px';
+}
+
+function cardHTML(f){
+  const r = f.rule;
+  let preview = '';
+  if (r.fix && !r.fix.sentence) preview = ` <span aria-hidden="true">→</span> <q class="to">${esc(r.fix.apply(f.text))}</q>`;
+  const sevLabel = r.severity[0].toUpperCase() + r.severity.slice(1);
+  return `<div class="f-card ${r.severity}" tabindex="0" aria-label="${sevLabel}: ${esc(r.title)}">
+    <div class="f-top"><span class="sev">${sevLabel}</span><span class="rule-id">${r.id}</span></div>
+    <div class="f-title">${esc(r.title)}</div>
+    <div class="f-quote"><q>${esc(trimQuote(f.text))}</q>${preview}</div>
+    <p class="f-guide">${esc(r.guidance)}</p>
+    <div class="f-foot"><span class="fw">${esc(r.framework)}</span>
+      <div class="f-actions">
+        ${r.fix ? `<button type="button" class="xbtn primary" data-act="fix">${r.fix.label}</button>` : ''}
+        <button type="button" class="xbtn" data-act="ignore">${r.fix ? 'Ignore' : 'Acknowledge'}</button>
+      </div>
+    </div>
+  </div>`;
+}
+const trimQuote = s => s.length > 48 ? s.slice(0, 46).trimEnd() + '…' : s;
+
+function animateIn(el){
+  if (reduceMotion) return;
+  const h = el.offsetHeight;
+  el.animate([{ height:'0px', opacity:0, transform:'translateY(-4px)' }, { height:h + 'px', opacity:1, transform:'none' }],
+             { duration:300, easing:EASE });
+}
+function animateOut(el){
+  el.classList.add('leaving');
+  el.style.pointerEvents = 'none';
+  if (reduceMotion){ el.remove(); return; }
+  const h = el.offsetHeight;
+  const a = el.animate([{ height:h + 'px', opacity:1 }, { height:'0px', opacity:0 }], { duration:260, easing:EASE, fill:'forwards' });
+  a.onfinish = () => el.remove();
+}
+
+function drawList(){
+  const fs = state.findings;
+  const next = new Map(fs.map(f => [f.key, f]));
+  for (const [key, el] of cards){
+    if (!next.has(key)){ animateOut(el); cards.delete(key); }
+  }
+  let prev = null;
+  for (const f of fs){
+    let el = cards.get(f.key);
+    const isNew = !el;
+    if (isNew){
+      el = document.createElement('div');
+      el.className = 'f-item';
+      el.dataset.key = f.key;
+      el.innerHTML = cardHTML(f);
+      cards.set(f.key, el);
+    }
+    el._f = f;
+    const anchor = prev ? prev.nextSibling : list.firstChild;
+    if (anchor !== el) list.insertBefore(el, anchor);
+    if (isNew) animateIn(el);
+    el.firstElementChild.classList.toggle('active', state.activeKey === f.key);
+    prev = el;
+  }
+  const n = fs.length;
+  if (countEl.textContent !== String(n)){
+    countEl.textContent = n;
+    countEl.classList.remove('nudge'); void countEl.offsetWidth;
+    if (n) countEl.classList.add('nudge');
+  }
+  countEl.classList.toggle('has', n > 0);
+  empty.classList.toggle('show', n === 0 && draft.value.trim().length > 0);
+  resolveAllBtn.disabled = n === 0 || state.typing;
+}
+
+const ICONS = {
+  block:'<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 2.2v3.4M5 7.6v.1"/></svg>',
+  warn:'<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 2.2v3.4M5 7.6v.1"/></svg>',
+  clear:'<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.4 5.2 1.8 1.8 3.4-4"/></svg>'
+};
+let lastVerdict = '';
+function drawVerdict(){
+  const fs = state.findings;
+  const blocking = fs.filter(f => f.rule.severity !== 'medium').length;
+  const sc = SCENARIOS[state.scenario];
+  let kind, html;
+  if (state.sent){
+    kind = 'clear'; html = '<strong>Delivered</strong><span class="long"> · 0 policy events recorded</span>';
+  } else if (blocking){
+    kind = 'block'; html = `<strong>Held before send</strong><span class="long"> · ${blocking} issue${blocking > 1 ? 's' : ''} to resolve</span>`;
+  } else if (fs.length){
+    kind = 'warn'; html = `<strong>Review advised</strong><span class="long"> · ${fs.length} notice${fs.length > 1 ? 's' : ''}</span>`;
+  } else if (draft.value.trim()){
+    kind = 'clear'; html = '<strong>Clear to send</strong><span class="long"> · no policy risk detected</span>';
+  } else {
+    kind = 'clear'; html = '<span>Guardrail is watching this draft</span>';
+  }
+  const sig = kind + html;
+  if (sig !== lastVerdict){
+    lastVerdict = sig;
+    verdict.className = 'verdict ' + kind;
+    $('.ic', verdict).innerHTML = ICONS[kind];
+    $('.txt', verdict).innerHTML = html;
+  }
+  const sstate = state.sent ? 'sent' : (blocking || state.typing || !draft.value.trim()) ? 'blocked' : 'ready';
+  if (sendBtn.dataset.state !== sstate || !sendBtn.textContent){
+    sendBtn.dataset.state = sstate;
+    sendBtn.innerHTML = sstate === 'sent'
+      ? '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7.5 2.5 2.5L11 4"/></svg>Sent'
+      : (blocking ? '<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.25" width="8" height="5.5" rx="1"/><path d="M4.75 6.25V4.5a2.25 2.25 0 0 1 4.5 0v1.75"/></svg>' : '') + esc(sc.send);
+    sendBtn.setAttribute('aria-disabled', sstate !== 'ready');
+  }
+}
+
+/* ---------------------------------------------------------------- fixes */
+function sentenceBounds(text, s, e){
+  let a = s;
+  while (a > 0 && !/[.!?\n]/.test(text[a - 1])) a--;
+  while (a < s && text[a] === ' ') a++;
+  let b = e;
+  while (b < text.length && !/[.!?\n]/.test(text[b])) b++;
+  if (b < text.length && /[.!?]/.test(text[b])) b++;
+  while (b < text.length && text[b] === ' ') b++;
+  return [a, b];
+}
+function applyFix(f){
+  const text = draft.value;
+  const r = f.rule;
+  let out, flash = null;
+  if (r.fix.sentence){
+    const [a, b] = sentenceBounds(text, f.start, f.end);
+    out = text.slice(0, a) + text.slice(b);
+    out = out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '');
+  } else {
+    const rep = r.fix.apply(f.text);
+    out = text.slice(0, f.start) + rep + text.slice(f.end);
+    flash = { start:f.start, end:f.start + rep.length };
+  }
+  draft.value = out;
+  setFlash(flash);
+  state.sent = false;
+  run();
+}
+let flashTimer;
+function setFlash(range){
+  state.flash = range;
+  clearTimeout(flashTimer);
+  if (range) flashTimer = setTimeout(() => { state.flash = null; run(); }, 1400);
+}
+
+list.addEventListener('click', e => {
+  const item = e.target.closest('.f-item'); if (!item || item.classList.contains('leaving')) return;
+  const f = item._f;
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'fix'){ stopAutoplay(true); applyFix(f); }
+  else if (act === 'ignore'){ stopAutoplay(true); state.ignored.add(f.key); run(); }
+  else if (!e.target.closest('button')){
+    stopAutoplay(true);
+    draft.focus({ preventScroll:true });
+    draft.setSelectionRange(f.start, f.end);
+  }
+});
+list.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('f-card')){
+    e.preventDefault(); e.target.click();
+  }
+});
+function setActive(key){
+  if (state.activeKey === key) return;
+  state.activeKey = key;
+  $$('mark', backdrop).forEach(m => m.classList.toggle('active', m.dataset.key === key));
+  $$('.f-card', list).forEach(c => c.classList.toggle('active', c.parentElement.dataset.key === key));
+}
+list.addEventListener('pointerover', e => { const it = e.target.closest('.f-item'); setActive(it && !it.classList.contains('leaving') ? it.dataset.key : null); });
+list.addEventListener('pointerleave', () => setActive(null));
+list.addEventListener('focusin', e => { const it = e.target.closest('.f-item'); if (it) setActive(it.dataset.key); });
+list.addEventListener('focusout', () => setActive(null));
+
+let resolving = false;
+resolveAllBtn.addEventListener('click', async () => {
+  if (resolving) return;
+  resolving = true; stopAutoplay(true);
+  resolveAllBtn.disabled = true;
+  while (state.findings.length){
+    const f = state.findings[0];
+    if (f.rule.fix) applyFix(f); else { state.ignored.add(f.key); run(); }
+    await wait(reduceMotion ? 0 : 340);
+  }
+  resolving = false;
+  run();
+});
+
+sendBtn.addEventListener('click', () => {
+  if (sendBtn.dataset.state === 'blocked'){
+    if (state.findings.length){
+      const first = list.querySelector('.f-item:not(.leaving) .f-card');
+      first?.scrollIntoView({ block:'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      if (first && !reduceMotion) first.animate([{ boxShadow:'0 0 0 0 rgba(29,78,216,0)' }, { boxShadow:'0 0 0 4px rgba(29,78,216,.18)' }, { boxShadow:'0 0 0 0 rgba(29,78,216,0)' }], { duration:700, easing:EASE });
+    }
+    return;
+  }
+  if (sendBtn.dataset.state !== 'ready') return;
+  state.sent = true; run();
+  setTimeout(() => { state.sent = false; run(); }, 2600);
+});
+
+/* ---------------------------------------------------------------- typing */
+draft.addEventListener('input', () => { state.sent = false; run(); });
+['pointerdown','keydown','focus'].forEach(ev => draft.addEventListener(ev, () => { if (state.typing || state.caret) stopAutoplay(true); }));
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let playToken = 0;
+
+function charDelay(ch, prev){
+  // irregular, human-ish cadence: quick bursts inside words, pauses at punctuation
+  let d = 16 + Math.random() * 30;
+  if (ch === ' ') d += Math.random() < 0.12 ? 120 : 8;
+  if (prev === ',' ) d += 110;
+  if (/[.!?]/.test(prev)) d += 240 + Math.random() * 160;
+  if (ch === '\n') d += 160;
+  return d;
+}
+
+function fullText(sc){ return SCENARIOS[sc].script.map(s => s.type ?? s.paste).join(''); }
+
+async function play(sc){
+  const token = ++playToken;
+  state.typing = true; state.caret = true;
+  draft.value = ''; run();
+  if (reduceMotion){ draft.value = fullText(sc); finishPlay(); return; }
+  await wait(450);
+  for (const step of SCENARIOS[sc].script){
+    if (token !== playToken) return;
+    if (step.paste){
+      await wait(380);
+      if (token !== playToken) return;
+      draft.value += step.paste; run();
+      await wait(520);
+      continue;
+    }
+    const s = step.type;
+    for (let i = 0; i < s.length; i++){
+      if (token !== playToken) return;
+      draft.value += s[i];
+      run();
+      await wait(charDelay(s[i + 1] || '', s[i]));
+    }
+  }
+  if (token !== playToken) return;
+  finishPlay();
+}
+function finishPlay(){
+  state.typing = false;
+  run();
+  // let the caret blink for a moment, then hand over
+  setTimeout(() => { if (!state.typing && state.caret){ state.caret = false; run(); } }, 2400);
+}
+function stopAutoplay(complete){
+  if (!state.typing && !state.caret) return;
+  const wasTyping = state.typing;
+  playToken++;
+  state.typing = false; state.caret = false;
+  if (complete && wasTyping){
+    draft.value = fullText(state.scenario);
+    draft.setSelectionRange(draft.value.length, draft.value.length);
+  }
+  run();
+}
+
+/* ---------------------------------------------------------------- tabs */
+const tabs = $$('.tab'), ind = $('.tab-ind');
+function moveIndicator(tab, instant){
+  if (instant) ind.style.transition = 'none';
+  ind.style.width = tab.offsetWidth + 'px';
+  ind.style.transform = `translateX(${tab.offsetLeft - 3}px)`;
+  if (instant){ void ind.offsetWidth; ind.style.transition = ''; }
+}
+function selectScenario(sc, focus){
+  tabs.forEach(t => {
+    const on = t.dataset.scenario === sc;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    if (on){ moveIndicator(t); if (focus) t.focus(); $('#composer').setAttribute('aria-labelledby', t.id); }
+  });
+  state.scenario = sc;
+  state.ignored.clear(); state.sent = false; state.flash = null;
+  meta.innerHTML = SCENARIOS[sc].meta;
+  lastVerdict = ''; sendBtn.textContent = '';
+  play(sc);
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => { if (t.getAttribute('aria-selected') !== 'true') selectScenario(t.dataset.scenario); else { state.ignored.clear(); play(t.dataset.scenario); } });
+  t.addEventListener('keydown', e => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    selectScenario(tabs[(i + d + tabs.length) % tabs.length].dataset.scenario, true);
+  });
+});
+addEventListener('resize', () => moveIndicator($('.tab[aria-selected="true"]'), true));
+$('#replay').addEventListener('click', () => { state.ignored.clear(); state.sent = false; play(state.scenario); });
+
+// initial render; start typing when the console is actually on screen
+meta.innerHTML = SCENARIOS.email.meta;
+moveIndicator(tabs[0], true);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveIndicator($('.tab[aria-selected="true"]'), true));
+run();
+const consoleEl = $('#console');
+let started = false;
+const startIO = new IntersectionObserver(entries => {
+  if (entries.some(e => e.isIntersecting) && !started){
+    started = true; startIO.disconnect(); play('email');
+  }
+}, { threshold:0.35 });
+startIO.observe(consoleEl);
+
+// re-measure on width changes (wrapping changes backdrop height)
+new ResizeObserver(() => { draft.style.height = backdrop.offsetHeight + 'px'; }).observe(backdrop.parentElement);
+
+/* ================================================================ LIFECYCLE */
+const lc = $('#lifecycle');
+new IntersectionObserver((entries, io) => {
+  if (entries[0].isIntersecting){ lc.classList.add('in'); io.disconnect(); }
+}, { threshold:0.45 }).observe(lc);
+
+/* ================================================================ GOVERNANCE (sample data) */
+function rng(seed){ return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+const POLICIES = ['Promissory language','Personal data (PII)','Off-channel communication','Credentials','Classification labels','Material non-public info'];
+const BASE_SHARE = [.32,.25,.16,.11,.09,.07];
+const TEAMS = [
+  ['Wealth Advisory',.34,'Promissory language'],
+  ['Client Service',.24,'Personal data (PII)'],
+  ['Institutional Sales',.18,'Off-channel communication'],
+  ['Operations',.14,'Credentials'],
+  ['Research',.10,'Material non-public info'],
+];
+const RANGES = {
+  7:  { points:7,  step:1, label:'Daily', resolved:'95.8%', median:'12 s', trend:[-9,-4,6,-12,3] },
+  30: { points:30, step:1, label:'Daily', resolved:'96.4%', median:'14 s', trend:[-14,-8,-3,-17,5] },
+  90: { points:13, step:7, label:'Weekly', resolved:'94.9%', median:'17 s', trend:[-22,-11,-6,-19,-2] },
+};
+function seriesFor(days){
+  const cfg = RANGES[days], r = rng(days * 97 + 13), out = [];
+  const end = new Date(); end.setHours(0,0,0,0);
+  for (let i = cfg.points - 1; i >= 0; i--){
+    const d = new Date(end); d.setDate(end.getDate() - i * cfg.step);
+    let v;
+    if (cfg.step === 1){
+      const wk = d.getDay() === 0 || d.getDay() === 6;
+      v = Math.round((wk ? 6 : 42) + r() * (wk ? 6 : 22) - (cfg.points - i) * 0.05);
+    } else {
+      v = Math.round(250 + r() * 70 - (cfg.points - i) * 4);
+    }
+    out.push({ d, v });
+  }
+  return out;
+}
+const fmtDate = d => d.toLocaleDateString(undefined, { month:'short', day:'numeric' });
+const fmtDay = d => d.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' });
+const tip = $('#tip');
+function showTip(e, html){
+  tip.innerHTML = html; tip.classList.add('show');
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX - r.width / 2, y = e.clientY - r.height - 12;
+  x = Math.max(8, Math.min(innerWidth - r.width - 8, x));
+  if (y < 8) y = e.clientY + 16;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => tip.classList.remove('show');
+
+const colsEl = $('#cols'), colsGrid = $('#colsGrid'), colsX = $('#colsX'), barsEl = $('#bars'), teamsEl = $('#teams');
+let dashDrawn = false, currentRange = 30;
+
+function niceMax(v){ const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+
+function drawDash(days, animate){
+  currentRange = days;
+  const cfg = RANGES[days];
+  const s = seriesFor(days);
+  const total = s.reduce((a, b) => a + b.v, 0);
+  const prior = Math.round(total * 1.13);
+  $('[data-k="prevented"]').textContent = total.toLocaleString();
+  $('[data-k="prevented-d"]').textContent = `${Math.round((1 - total / prior) * 100)}% fewer than prior period`;
+  $('[data-k="held"]').textContent = Math.round(total * 0.41).toLocaleString();
+  $('[data-k="resolved"]').textContent = cfg.resolved;
+  $('[data-k="median"]').textContent = cfg.median;
+  $('#colsSub').textContent = cfg.label + ', ' + (cfg.step === 1 ? `last ${days} days` : 'last 13 weeks');
+
+  // columns
+  const max = niceMax(Math.max(...s.map(p => p.v)) * 1.05);
+  colsGrid.innerHTML = [1, .5, 0].map(f => `<div style="top:${(1 - f) * 100}%"><span class="num">${Math.round(max * f)}</span></div>`).join('');
+  const existing = $$('.col', colsEl);
+  const rebuild = existing.length !== s.length;
+  if (rebuild) existing.forEach(c => c.remove());
+  s.forEach((p, i) => {
+    let col = rebuild ? null : existing[i];
+    if (!col){
+      col = document.createElement('div'); col.className = 'col';
+      col.innerHTML = '<i style="height:0%"></i>';
+      colsEl.appendChild(col);
+    }
+    col._p = p;
+    const bar = col.firstChild;
+    const h = (p.v / max * 100).toFixed(2) + '%';
+    if (rebuild && animate){
+      bar.style.transitionDelay = (reduceMotion ? 0 : i * (300 / s.length)) + 'ms';
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.height = h; }));
+    } else {
+      bar.style.transitionDelay = '0ms';
+      bar.style.height = h;
+    }
+  });
+  const ticks = [s[0], s[Math.floor(s.length / 2)], s[s.length - 1]];
+  colsX.innerHTML = ticks.map(t => `<span>${fmtDate(t.d)}</span>`).join('');
+
+  // policy bars
+  const r = rng(days * 31 + 7);
+  const vals = BASE_SHARE.map(b => Math.round(total * b * (0.92 + r() * 0.16)));
+  const vmax = Math.max(...vals), vsum = vals.reduce((a, b) => a + b, 0);
+  if (!barsEl.children.length){
+    barsEl.innerHTML = POLICIES.map(n => `<div class="bar-row"><div class="top"><span>${n}</span><span class="num"></span></div><div class="bar-track"><i></i></div></div>`).join('');
+  }
+  $$('.bar-row', barsEl).forEach((row, i) => {
+    row._v = { name:POLICIES[i], v:vals[i], pct:Math.round(vals[i] / vsum * 100) };
+    row.querySelector('.top span:last-child').textContent = vals[i].toLocaleString();
+    const bar = row.querySelector('i');
+    bar.style.transitionDelay = animate && !reduceMotion ? i * 50 + 'ms' : '0ms';
+    bar.style.width = (vals[i] / vmax * 100).toFixed(1) + '%';
+  });
+
+  // team table
+  teamsEl.innerHTML = TEAMS.map(([name, share, pol], i) => {
+    const t = cfg.trend[i];
+    return `<tr><td>${name}</td><td class="r num">${Math.round(total * share).toLocaleString()}</td><td class="hide-sm">${pol}</td>
+      <td class="r"><span class="trend num ${t <= 0 ? 'down' : 'up'}">${t > 0 ? '+' : '−'}${Math.abs(t)}%</span></td></tr>`;
+  }).join('');
+}
+
+colsEl.addEventListener('pointermove', e => {
+  const col = e.target.closest('.col'); if (!col) return hideTip();
+  const p = col._p, cfg = RANGES[currentRange];
+  showTip(e, `<b class="num">${p.v.toLocaleString()}</b> <span>risks prevented · ${cfg.step === 1 ? fmtDay(p.d) : 'week of ' + fmtDate(p.d)}</span>`);
+});
+colsEl.addEventListener('pointerleave', hideTip);
+barsEl.addEventListener('pointermove', e => {
+  const row = e.target.closest('.bar-row'); if (!row) return hideTip();
+  showTip(e, `<b>${row._v.name}</b> <span>· ${row._v.v.toLocaleString()} events · ${row._v.pct}%</span>`);
+});
+barsEl.addEventListener('pointerleave', hideTip);
+
+$$('.seg button').forEach(b => b.addEventListener('click', () => {
+  $$('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  drawDash(+b.dataset.range, true);
+}));
+
+const dash = $('#dash');
+new IntersectionObserver((entries, io) => {
+  if (entries[0].isIntersecting && !dashDrawn){ dashDrawn = true; drawDash(30, true); io.disconnect(); }
+}, { threshold:0.25 }).observe(dash);
+
+})();
+</script>
 </body>
 </html>
