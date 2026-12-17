@@ -3,496 +3,493 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SafeRail AI — Real-time compliance guardrails</title>
-<meta name="description" content="SafeRail AI detects compliance risk in real time as employees write across email, chat, and AI tools, and guides the fix before anything is sent." />
+<title>SafeRail AI — Compliance that prevents, not detects</title>
+<meta name="description" content="SafeRail AI evaluates text in real time as employees write across email, chat, and AI tools, so policy issues are corrected before anything is sent." />
 <meta name="theme-color" content="#ffffff" />
-<meta property="og:title" content="SafeRail AI — Real-time compliance guardrails" />
-<meta property="og:description" content="Detect policy risk as it's typed across email, chat, and AI tools — and correct it before anything is sent." />
+<meta property="og:title" content="SafeRail AI — Compliance that prevents, not detects" />
+<meta property="og:description" content="Real-time compliance guardrails across email, chat, and AI tools. Issues are corrected before submission, not discovered weeks later." />
 <meta property="og:type" content="website" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Cpath d='M11 7v18M21 7v18' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M8 12h16M8 20h16' stroke='%235b8cff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2315171b'/%3E%3Cpath d='M11 7v18M21 7v18' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M7 12.5h18' stroke='%23fff' stroke-width='2.4'/%3E%3Cpath d='M7 19.5h18' stroke='%23e0492c' stroke-width='2.4'/%3E%3C/svg%3E" />
+<link rel="preload" href="fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+<script>document.documentElement.classList.add('js')</script>
 
 <style>
-/* ------------------------------------------------------------------ tokens */
+/* ======================================================================= fonts
+   Self-hosted, SIL Open Font License (see fonts/OFL.txt). No third-party requests. */
+@font-face{font-family:"Newsreader";src:url("fonts/newsreader-latin-opsz-normal.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Newsreader";src:url("fonts/newsreader-latin-opsz-italic.woff2") format("woff2");font-weight:200 800;font-style:italic;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url("fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");font-weight:500;font-display:swap}
+
+/* ======================================================================= tokens */
 :root{
-  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+  --serif:"Newsreader","Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:"IBM Plex Sans",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 
-  --ink:#0b1220;
-  --text:#1c2433;
-  --muted:#586174;
-  --subtle:#8790a0;
-  --line:#e5e8ed;
-  --line-strong:#d3d8e0;
-  --bg:#ffffff;
-  --surface:#f7f8fa;
-  --surface-2:#eff1f5;
+  --ink:#15171b;
+  --ink-2:#363a42;
+  --muted:#686d77;
+  --faint:#9da1a9;
+  --rule:#e1e1dc;
+  --rule-2:#cfd0ca;
+  --paper:#ffffff;
+  --paper-2:#f4f4f1;
+  --paper-3:#ebebe6;
 
-  --accent:#1d4ed8;
-  --accent-hover:#1e40af;
-  --accent-soft:#eef3ff;
-  --accent-line:#c9d7fb;
+  --red:#c8381d;            /* the redline */
+  --green:#17744a;
 
-  --crit:#b42318;   --crit-bg:#fef3f2; --crit-line:#fbd0cb; --crit-mark:rgba(217,45,32,.14);
-  --high:#b54708;   --high-bg:#fff6ed; --high-line:#fbd9b5; --high-mark:rgba(234,120,20,.16);
-  --med:#7a5a00;    --med-bg:#fefbe8;  --med-line:#f2e3a0;  --med-mark:rgba(214,170,0,.18);
-  --ok:#067647;     --ok-bg:#ecfdf3;   --ok-line:#b5e8cd;
+  --crit:#b42318; --crit-mark:rgba(214,45,32,.13);
+  --high:#b0480a; --high-bg:#fdf3e9; --high-mark:rgba(230,118,22,.15);
+  --med:#7c5d00;  --med-mark:rgba(210,166,0,.18);
+  --ok:#17744a;   --ok-bg:#ebf6ef;
 
-  --r-sm:6px; --r:10px; --r-lg:14px;
-  --shadow-1: 0 1px 2px rgba(16,24,40,.05);
-  --shadow-2: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -6px rgba(16,24,40,.10);
-  --shadow-3: 0 1px 2px rgba(16,24,40,.04), 0 24px 48px -16px rgba(16,24,40,.18);
-
-  --ease: cubic-bezier(.2,0,0,1);
-  --ease-out: cubic-bezier(.16,1,.3,1);
-  --wrap: 1200px;
+  --ease:cubic-bezier(.2,0,0,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --wrap:1240px;
+  --gutter:32px;
 }
 
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:80px}
-body{margin:0;font-family:var(--font);font-size:16px;line-height:1.55;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
-img,svg{display:block}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;font-family:var(--sans);font-size:16px;line-height:1.6;color:var(--ink-2);background:var(--paper);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;cursor:pointer}
-code,kbd,pre{font-family:var(--mono)}
-h1,h2,h3,h4{color:var(--ink);margin:0;font-weight:600;letter-spacing:-.02em}
-p{margin:0}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-::selection{background:#cfe0ff}
-
-.wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
+h1,h2,h3,h4,p,figure,dl,dd{margin:0}
+h1,h2{font-family:var(--serif);font-weight:400;color:var(--ink);letter-spacing:-.015em}
+h3,h4{font-weight:600;color:var(--ink)}
+code,pre{font-family:var(--mono)}
+svg{display:block}
+::selection{background:#f6d3ca}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .num{font-variant-numeric:tabular-nums}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gutter)}
+@media (max-width:700px){:root{--gutter:20px}}
 
-/* ------------------------------------------------------------------ buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:550;border:1px solid transparent;white-space:nowrap;transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),box-shadow .15s var(--ease)}
-.btn-primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(16,24,40,.12), inset 0 1px 0 rgba(255,255,255,.12)}
-.btn-primary:hover{background:var(--accent-hover)}
-.btn-secondary{background:#fff;border-color:var(--line-strong);color:var(--ink);box-shadow:var(--shadow-1)}
-.btn-secondary:hover{background:var(--surface);border-color:#c4cad4}
-.btn-lg{height:46px;padding:0 20px;font-size:15px}
-.btn .arrow{transition:transform .2s var(--ease)}
-.btn:hover .arrow{transform:translateX(2px)}
+/* ======================================================================= buttons & links */
+.btn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px;border-radius:3px;font-size:15px;font-weight:500;white-space:nowrap;border:1px solid transparent;transition:background-color .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease)}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-ink:hover{background:#000}
+.btn-line{border-color:var(--rule-2);color:var(--ink);background:transparent}
+.btn-line:hover{border-color:var(--ink)}
+.btn .arr{transition:transform .25s var(--ease)}
+.btn:hover .arr{transform:translateX(3px)}
+.btn-sm{height:36px;padding:0 14px;font-size:14px}
+.ulink{color:var(--ink);background:linear-gradient(currentColor,currentColor) 0 100%/100% 1px no-repeat;padding-bottom:2px;transition:background-size .25s var(--ease)}
+.ulink:hover{background-size:0 1px;background-position:100% 100%}
 
-/* ------------------------------------------------------------------ header */
-.site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s var(--ease)}
-.site-header.scrolled{border-bottom-color:var(--line)}
+/* ======================================================================= header */
+.site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
 .header-inner{height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;color:var(--ink);letter-spacing:-.01em;font-size:16px}
-.brand svg{flex:none}
-.nav{display:flex;gap:4px}
-.nav a{font-size:14px;color:var(--muted);padding:8px 12px;border-radius:6px;transition:color .15s var(--ease),background-color .15s var(--ease)}
-.nav a:hover{color:var(--ink);background:var(--surface)}
-.header-cta{display:flex;align-items:center;gap:8px}
-.menu-btn{display:none;width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;align-items:center;justify-content:center}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:600;font-size:16px;letter-spacing:-.005em}
+.brand .ai{font-weight:400;color:var(--muted)}
+.nav{display:flex;gap:28px;font-size:14.5px}
+.nav a{color:var(--ink-2);position:relative;padding:4px 0;transition:color .15s var(--ease)}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:right;transition:transform .25s var(--ease)}
+.nav a:hover{color:var(--ink)}
+.nav a:hover::after{transform:scaleX(1);transform-origin:left}
+.menu-btn{display:none;width:40px;height:40px;border:1px solid var(--rule-2);border-radius:3px;background:#fff;align-items:center;justify-content:center}
+.menu-btn path{transition:transform .25s var(--ease);transform-origin:center}
+.menu-btn[aria-expanded="true"] .m1{transform:translateY(3px) rotate(45deg)}
+.menu-btn[aria-expanded="true"] .m2{transform:translateY(-3px) rotate(-45deg)}
 .mobile-nav{display:none}
 @media (max-width:900px){
-  .nav{display:none}
+  .nav,.header-inner > .btn{display:none}
   .menu-btn{display:inline-flex}
-  .header-cta .btn{display:none}
-  .mobile-nav{display:block;overflow:hidden;height:0;transition:height .28s var(--ease);border-top:1px solid transparent}
-  .mobile-nav.open{border-top-color:var(--line)}
-  .mobile-nav a{display:block;padding:12px 24px;font-size:15px;color:var(--text);border-bottom:1px solid var(--line)}
-  .mobile-nav .btn{margin:16px 24px;display:flex}
+  .mobile-nav{display:block;height:0;overflow:hidden;transition:height .3s var(--ease)}
+  .mobile-nav a{display:block;padding:14px var(--gutter);border-top:1px solid var(--rule);color:var(--ink);font-size:16px}
+  .mobile-nav .btn{display:flex;justify-content:center;margin:12px var(--gutter) 20px;border-top:0;color:#fff}
 }
 
-/* ------------------------------------------------------------------ hero */
-.hero{padding:72px 0 32px}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:64px;align-items:end}
-.eyebrow{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:10px;margin-bottom:20px}
-.eyebrow .rule{width:24px;height:1px;background:var(--line-strong)}
-.hero h1{font-size:clamp(40px,5.4vw,64px);line-height:1.04;letter-spacing:-.035em;font-weight:620}
-.hero h1 .hl{color:var(--accent)}
-.hero-lede{font-size:18px;color:var(--muted);line-height:1.6;max-width:520px}
-.hero-actions{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:44px;border-top:1px solid var(--line)}
-.fact{padding:18px 20px 0 0}
-.fact + .fact{padding-left:20px;border-left:1px solid var(--line)}
-.fact dt{font-size:13px;color:var(--subtle)}
-.fact dd{margin:4px 0 0;font-weight:600;color:var(--ink);font-size:15px}
+/* ======================================================================= hero */
+.hero{padding:88px 0 72px}
+.kick{font-size:14px;color:var(--muted);margin-bottom:28px}
+.display{font-size:clamp(52px,9.2vw,124px);line-height:.98;letter-spacing:-.03em;font-weight:380;font-variation-settings:"opsz" 72}
+.display .line{display:block}
+/* redline: "detects" is struck through, "prevents." is written in */
+.redline del{position:relative;text-decoration:none;color:#b0b3b9;transition:color .7s var(--ease) .2s}
+.redline del::after{content:"";position:absolute;left:-.03em;right:-.03em;top:46%;height:.05em;min-height:3px;background:var(--red);transform-origin:left center;transition:transform .55s var(--ease-out)}
+.redline ins{text-decoration:none;font-style:italic;font-weight:360;display:inline-block;padding:0 .12em .22em 0;margin:0 -.12em -.22em 0;clip-path:inset(0 0 0 0);transition:clip-path .8s var(--ease-out) .7s}
+.redline .mk{display:inline-block;width:.2em}
+.js .redline:not(.go) del{color:var(--ink)}
+.js .redline:not(.go) del::after{transform:scaleX(0)}
+.js .redline:not(.go) ins{clip-path:inset(0 100% 0 0)}
+
+.hero-foot{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:72px;margin-top:64px;padding-top:28px;border-top:1px solid var(--ink)}
+.lede{font-size:19px;line-height:1.6;color:var(--ink-2);max-width:34em}
+.actions{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:28px;align-items:center}
+.spec{font-size:14.5px}
+.spec div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.spec div:first-child{padding-top:2px}
+.spec dt{color:var(--muted)}
+.spec dd{color:var(--ink);font-weight:500;text-align:right}
 @media (max-width:900px){
-  .hero{padding:56px 0 24px}
-  .hero-grid{grid-template-columns:1fr;gap:24px}
-  .facts{margin-top:32px}
+  .hero{padding:56px 0 48px}
+  .hero-foot{grid-template-columns:1fr;gap:36px;margin-top:40px}
+  .lede{font-size:17.5px}
 }
-@media (max-width:560px){
-  .facts{grid-template-columns:1fr}
-  .fact + .fact{padding-left:0;border-left:0}
-  .fact{padding:14px 0;border-bottom:1px solid var(--line)}
+@media (max-width:600px){.display{font-size:11.2vw;line-height:1.02}}
+
+/* ======================================================================= section scaffold */
+.sec{padding:0 0 128px}
+.sec-grid{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:48px;border-top:1px solid var(--ink);padding-top:28px}
+.sec-label{font-size:13.5px;color:var(--muted);line-height:1.4}
+.sec-label > div{position:sticky;top:96px}
+.sec-no{display:block;font-family:var(--serif);font-size:26px;color:var(--ink);line-height:1;margin-bottom:8px;font-variation-settings:"opsz" 36}
+.sec h2,.demo h2{font-size:clamp(34px,4.2vw,54px);line-height:1.06;max-width:17em;font-variation-settings:"opsz" 60}
+.intro{margin-top:20px;font-size:18px;line-height:1.6;max-width:36em;color:var(--ink-2)}
+.full{grid-column:1 / -1}
+@media (max-width:900px){
+  .sec{padding-bottom:88px}
+  .sec-grid{grid-template-columns:minmax(0,1fr)}
+  .sec-label{margin-bottom:20px}
+  .sec-label > div{position:static;display:flex;align-items:baseline;gap:10px}
+  .sec-no{display:inline;font-size:20px;margin:0}
 }
 
-/* ------------------------------------------------------------------ console (live demo) */
-.demo{padding:16px 0 96px}
-.console{border:1px solid var(--line-strong);border-radius:var(--r-lg);background:#fff;box-shadow:var(--shadow-3);overflow:hidden}
-.console-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 12px 10px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
-.tabs{position:relative;display:inline-flex;background:var(--surface-2);border-radius:8px;padding:3px}
-.tab{position:relative;z-index:1;border:0;background:none;padding:6px 14px;font-size:13px;font-weight:550;color:var(--muted);border-radius:6px;display:inline-flex;align-items:center;gap:7px;transition:color .2s var(--ease)}
-.tab[aria-selected="true"]{color:var(--ink)}
-.tab svg{opacity:.75}
-.tab .lbl-short{display:none}
-.tab-ind{position:absolute;top:3px;bottom:3px;left:0;border-radius:6px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.08),0 0 0 1px rgba(16,24,40,.04);transition:transform .32s var(--ease-out),width .32s var(--ease-out)}
-.engine{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
-.engine .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}
-.engine .item{display:inline-flex;align-items:center;gap:7px}
-.engine .sep{width:1px;height:14px;background:var(--line-strong)}
-.engine .lat{font-family:var(--mono);font-size:12px;color:var(--text);min-width:58px;display:inline-block}
+/* ======================================================================= live console */
+.demo{background:var(--paper-2);padding:0 0 112px;border-top:1px solid var(--rule);margin-bottom:120px}
+.demo .sec-grid{border-top:0;padding-top:72px}
+.demo h2{font-size:clamp(30px,3.4vw,42px);max-width:22em}
+.console{margin-top:44px;background:#fff;border:1px solid rgba(21,23,27,.16);border-radius:4px;box-shadow:0 1px 0 rgba(21,23,27,.04),0 40px 80px -40px rgba(21,23,27,.28);overflow:hidden}
+.console-bar{display:flex;align-items:stretch;justify-content:space-between;gap:16px;padding:0 20px;border-bottom:1px solid var(--rule)}
+.tabs{position:relative;display:flex;gap:28px}
+.tab{border:0;background:none;padding:15px 0 14px;font-size:14px;font-weight:500;color:var(--muted);transition:color .2s var(--ease)}
+.tab:hover,.tab[aria-selected="true"]{color:var(--ink)}
+.tab-ind{position:absolute;bottom:-1px;left:0;height:2px;background:var(--ink);transition:transform .35s var(--ease-out),width .35s var(--ease-out)}
+.engine{display:flex;align-items:center;gap:16px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+.engine .on{display:inline-flex;align-items:center;gap:8px;color:var(--ink-2)}
+.engine .on i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.engine .lat{color:var(--ink);min-width:64px;display:inline-block}
 
-.console-body{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:460px}
+.console-body{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:470px}
 .composer{display:flex;flex-direction:column;min-width:0}
-.compose-meta{border-bottom:1px solid var(--line)}
-.meta-row{display:flex;align-items:center;gap:12px;padding:11px 20px;font-size:14px;border-bottom:1px solid var(--line)}
-.meta-row:last-child{border-bottom:0}
-.meta-row .k{width:58px;color:var(--subtle);flex:none}
-.meta-row .v{color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.meta-row .v .addr{color:var(--subtle)}
-.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;font-size:11.5px;font-weight:600;border-radius:4px;border:1px solid var(--line-strong);color:var(--muted);background:#fff;white-space:nowrap;letter-spacing:.01em}
-.tag.warn{color:var(--high);border-color:var(--high-line);background:var(--high-bg)}
-.tag.ok{color:var(--ok);border-color:var(--ok-line);background:var(--ok-bg)}
+.meta-row{display:flex;align-items:center;gap:12px;padding:11px 24px;font-size:14px;border-bottom:1px solid var(--rule)}
+.meta-row .k{width:60px;flex:none;color:var(--faint)}
+.meta-row .v{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta-row .v .addr{color:var(--faint)}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;font-size:11.5px;font-weight:500;border-radius:2px;border:1px solid var(--rule-2);color:var(--muted);white-space:nowrap}
+.tag.warn{color:var(--high);border-color:#efc9a6;background:var(--high-bg)}
 
-.editor{position:relative;flex:1;min-height:260px;cursor:text}
-.editor .backdrop,.editor textarea{
-  font-family:var(--font);font-size:15px;line-height:1.7;letter-spacing:normal;tab-size:4;
-  padding:18px 20px 24px;margin:0;border:0;width:100%;
-  white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word;
-}
+.editor{position:relative;flex:1;min-height:270px;cursor:text}
+.editor .backdrop,.editor textarea{font-family:var(--sans);font-size:15.5px;line-height:1.72;letter-spacing:normal;tab-size:4;padding:20px 24px 28px;margin:0;border:0;width:100%;white-space:pre-wrap;overflow-wrap:break-word;word-wrap:break-word}
 .editor .backdrop{position:relative;color:transparent;min-height:100%;pointer-events:none;user-select:none}
-.editor textarea{position:absolute;inset:0;height:100%;background:transparent;color:var(--text);resize:none;overflow:hidden;outline:none;caret-color:var(--accent);-webkit-appearance:none;appearance:none;border-radius:0}
-.editor textarea::placeholder{color:var(--subtle)}
-.backdrop mark{
-  color:transparent;border-radius:2px;
-  background-color:var(--m-tint);
-  background-image:linear-gradient(var(--m-line),var(--m-line));
-  background-repeat:no-repeat;background-position:0 100%;background-size:100% 2px;
-  -webkit-box-decoration-break:clone;box-decoration-break:clone;
-  transition:background-color .18s var(--ease);
-}
-.backdrop mark.critical{--m-line:#d92d20;--m-tint:var(--crit-mark)}
-.backdrop mark.high{--m-line:#e07012;--m-tint:var(--high-mark)}
-.backdrop mark.medium{--m-line:#c9a000;--m-tint:var(--med-mark)}
-.backdrop mark.active{--m-tint:rgba(29,78,216,.16);--m-line:var(--accent)}
-.backdrop mark.new{animation:mark-in .42s var(--ease-out) both}
+.editor textarea{position:absolute;inset:0;height:100%;background:transparent;color:var(--ink);resize:none;overflow:hidden;outline:none;caret-color:var(--red);-webkit-appearance:none;appearance:none;border-radius:0}
+.editor textarea::placeholder{color:var(--faint)}
+mark.f{color:transparent;border-radius:1px;background-color:var(--m-tint);background-image:linear-gradient(var(--m-line),var(--m-line));background-repeat:no-repeat;background-position:0 100%;background-size:100% 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-color .18s var(--ease)}
+mark.f.critical{--m-line:#d92d20;--m-tint:var(--crit-mark)}
+mark.f.high{--m-line:#e07012;--m-tint:var(--high-mark)}
+mark.f.medium{--m-line:#caa000;--m-tint:var(--med-mark)}
+mark.f.active{--m-tint:rgba(21,23,27,.10);--m-line:var(--ink)}
+mark.f.new{animation:mark-in .45s var(--ease-out) both}
 @keyframes mark-in{from{background-size:0% 2px;background-color:transparent}}
-.backdrop .fixed{border-radius:2px;animation:fixed-flash 1.4s var(--ease) both}
-@keyframes fixed-flash{0%{background:rgba(6,118,71,.20)}100%{background:rgba(6,118,71,0)}}
-.backdrop .caret{display:inline-block;width:2px;height:1.25em;margin:0 -2px -.22em 0;background:var(--accent);border-radius:1px}
+.backdrop .fixed{border-radius:1px;animation:fixed-flash 1.4s var(--ease) both}
+@keyframes fixed-flash{0%{background:rgba(23,116,74,.20)}100%{background:rgba(23,116,74,0)}}
+.backdrop .caret{display:inline-block;width:2px;height:1.2em;margin:0 -2px -.2em 0;background:var(--red)}
 .backdrop .caret.idle{animation:blink 1.05s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 
-.compose-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 12px 20px;border-top:1px solid var(--line);background:#fff}
-.verdict{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-width:0}
-.verdict .ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background-color .2s var(--ease),color .2s var(--ease)}
-.verdict.block .ic{background:var(--crit-bg);color:var(--crit)}
-.verdict.warn .ic{background:var(--med-bg);color:var(--med)}
-.verdict.clear .ic{background:var(--ok-bg);color:var(--ok)}
+.compose-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 12px 24px;border-top:1px solid var(--rule)}
+.verdict{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted);min-width:0}
+.verdict .ic{width:8px;height:8px;border-radius:50%;flex:none;transition:background-color .25s var(--ease)}
+.verdict.block .ic{background:var(--crit)}
+.verdict.warn .ic{background:#caa000}
+.verdict.clear .ic{background:var(--ok)}
 .verdict strong{color:var(--ink);font-weight:600}
-.send{height:36px;padding:0 14px;border-radius:8px;border:1px solid transparent;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:background-color .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
-.send[data-state="ready"]{background:var(--accent);color:#fff}
-.send[data-state="ready"]:hover{background:var(--accent-hover)}
-.send[data-state="blocked"]{background:var(--surface-2);color:var(--subtle);border-color:var(--line);cursor:not-allowed}
-.send[data-state="sent"]{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line)}
+.send{height:36px;padding:0 16px;border-radius:3px;border:1px solid transparent;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;transition:background-color .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease)}
+.send[data-state="ready"]{background:var(--ink);color:#fff}
+.send[data-state="ready"]:hover{background:#000}
+.send[data-state="blocked"]{background:var(--paper-2);color:var(--faint);border-color:var(--rule);cursor:not-allowed}
+.send[data-state="sent"]{background:var(--ok-bg);color:var(--ok);border-color:#bfe0cc}
 
-/* findings panel */
-.panel{border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-width:0;max-height:640px}
-.panel-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
-.panel-head h3{font-size:13.5px;font-weight:600;letter-spacing:-.005em;display:flex;align-items:center;gap:8px}
-.count{min-width:22px;height:20px;padding:0 6px;border-radius:10px;font-size:12px;font-weight:600;display:inline-grid;place-items:center;background:var(--surface-2);color:var(--muted);transition:background-color .25s var(--ease),color .25s var(--ease)}
-.count.has{background:var(--ink);color:#fff}
-.count.nudge{animation:nudge .5s var(--ease)}
-@keyframes nudge{30%{transform:scale(1.18)}}
+.panel{border-left:1px solid var(--rule);background:var(--paper-2);display:flex;flex-direction:column;min-width:0;max-height:660px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--rule)}
+.panel-head h3{font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px}
+.count{min-width:22px;height:20px;padding:0 6px;border-radius:2px;font-size:12px;font-weight:500;display:inline-grid;place-items:center;background:var(--paper-3);color:var(--muted);font-family:var(--mono);transition:background-color .25s var(--ease),color .25s var(--ease)}
+.count.has{background:var(--red);color:#fff}
+.count.nudge{animation:nudge .45s var(--ease)}
+@keyframes nudge{35%{transform:translateY(-2px)}}
+.link-btn{border:0;background:none;padding:4px 0;font-size:13px;font-weight:500;color:var(--ink);background-image:linear-gradient(currentColor,currentColor);background-size:100% 1px;background-repeat:no-repeat;background-position:0 100%;transition:opacity .2s var(--ease)}
+.link-btn[disabled]{opacity:0;pointer-events:none}
 .list{flex:1;overflow-y:auto;padding:12px;position:relative;scrollbar-width:thin}
 .f-item{overflow:hidden}
-.f-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 12px 12px 14px;margin-bottom:8px;position:relative;cursor:pointer;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
-.f-card::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:3px;border-radius:0 2px 2px 0;background:var(--sev)}
-.f-card:hover,.f-card.active{border-color:var(--line-strong);box-shadow:var(--shadow-2)}
+.f-card{background:#fff;border:1px solid var(--rule);border-radius:3px;padding:13px 14px 12px 16px;margin-bottom:8px;position:relative;cursor:pointer;transition:border-color .15s var(--ease)}
+.f-card::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;border-radius:3px 0 0 3px;background:var(--sev)}
+.f-card:hover,.f-card.active{border-color:var(--ink)}
 .f-card.critical{--sev:#d92d20}
 .f-card.high{--sev:#e07012}
-.f-card.medium{--sev:#c9a000}
-.f-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sev{font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:4px}
-.critical .sev{color:var(--crit);background:var(--crit-bg)}
-.high .sev{color:var(--high);background:var(--high-bg)}
-.medium .sev{color:var(--med);background:var(--med-bg)}
-.rule-id{font-family:var(--mono);font-size:11.5px;color:var(--subtle)}
-.f-title{font-size:14px;font-weight:600;color:var(--ink);margin-top:8px;letter-spacing:-.005em}
+.f-card.medium{--sev:#caa000}
+.f-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
+.sev{font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.critical .sev{color:var(--crit)}
+.high .sev{color:var(--high)}
+.medium .sev{color:var(--med)}
+.rule-id{font-family:var(--mono);color:var(--faint)}
+.f-title{font-size:14.5px;font-weight:600;color:var(--ink);margin-top:6px;line-height:1.35}
+.f-quote{margin-top:6px;font-size:13.5px;color:var(--muted);line-height:1.5}
+.f-quote q{color:var(--ink-2);quotes:"\201C" "\201D"}
+.f-quote q.from{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:1.5px}
+.f-quote q.to{color:var(--green)}
+.f-guide{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5}
 .f-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
-.fw{font-size:11.5px;color:var(--subtle);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fw{font-size:11.5px;color:var(--faint);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .f-actions{display:flex;gap:6px;flex:none}
-.xbtn{height:26px;padding:0 9px;border-radius:6px;font-size:12px;font-weight:600;border:1px solid var(--line-strong);background:#fff;color:var(--text);transition:background-color .15s var(--ease),border-color .15s var(--ease)}
-.xbtn:hover{background:var(--surface)}
+.xbtn{height:26px;padding:0 10px;border-radius:2px;font-size:12px;font-weight:500;border:1px solid var(--rule-2);background:#fff;color:var(--ink);transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.xbtn:hover{border-color:var(--ink)}
 .xbtn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-.xbtn.primary:hover{background:#25304a}
-.empty{position:absolute;inset:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:24px;color:var(--muted);font-size:13.5px;opacity:0;transition:opacity .3s var(--ease);pointer-events:none}
+.xbtn.primary:hover{background:#000}
+.empty{position:absolute;inset:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:24px;color:var(--muted);font-size:13.5px;opacity:0;transition:opacity .3s var(--ease);pointer-events:none}
 .empty.show{opacity:1}
-.empty .seal{width:40px;height:40px;border-radius:50%;background:var(--ok-bg);color:var(--ok);display:grid;place-items:center;border:1px solid var(--ok-line)}
-.empty strong{color:var(--ink);font-weight:600;font-size:14px}
-.panel-foot{border-top:1px solid var(--line);padding:10px 16px;font-size:12px;color:var(--subtle);display:flex;justify-content:space-between;gap:8px}
-.panel-foot .mono{font-family:var(--mono);white-space:nowrap}
-.demo-note{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--subtle)}
-.demo-note button{border:0;background:none;padding:0;color:var(--muted);font-size:13px;display:inline-flex;align-items:center;gap:6px}
-.demo-note button:hover{color:var(--ink)}
-
-.ctx{padding:9px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);background:#fff;line-height:1.45}
-.ctx b{color:var(--ink);font-weight:600}
-.ctx .ok{color:var(--ok)}
-.f-top .conf{font-size:11.5px;color:var(--subtle)}
-.f-why{font-size:13px;color:var(--muted);line-height:1.5;margin-top:4px}
-.ents{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.ent{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:5px;background:var(--surface);border:1px solid var(--line);font-size:12px;color:var(--ink);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ent em{font-style:normal;color:var(--subtle);font-size:11px}
-.f-sugg{margin-top:10px;padding:7px 10px;border-radius:6px;background:var(--ok-bg);border:1px solid var(--ok-line);font-size:12.5px;color:#05603a;line-height:1.45}
-.f-sugg span{display:block;font-size:10.5px;font-weight:650;color:var(--ok);letter-spacing:.05em;text-transform:uppercase;margin-bottom:1px}
-.sigs{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
-.sigs span{font-size:11px;color:var(--muted);padding:2px 7px;border-radius:999px;background:var(--surface-2);white-space:nowrap}
-.foot-actions{display:flex;align-items:center;gap:8px;flex:none}
-.fixall{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line-strong);background:#fff;font-size:13.5px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:6px;box-shadow:var(--shadow-1);transition:opacity .22s var(--ease),transform .22s var(--ease),background-color .15s var(--ease)}
-.fixall:hover{background:var(--surface)}
-.fixall.off{opacity:0;transform:translateX(6px);pointer-events:none}
-.demo-steps{list-style:none;margin:0;padding:0;display:flex;align-items:center;flex-wrap:wrap;row-gap:8px;font-size:13px;color:var(--subtle)}
-.demo-steps li{display:flex;align-items:center;gap:8px;transition:color .25s var(--ease)}
-.demo-steps li + li::before{content:"";width:24px;height:1px;background:var(--line-strong);margin:0 12px}
-.demo-steps .n{width:20px;height:20px;border-radius:50%;border:1px solid var(--line-strong);background:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;transition:background-color .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease)}
-.demo-steps li.cur{color:var(--ink)}
-.demo-steps li.cur .n{background:var(--ink);border-color:var(--ink);color:#fff}
-.demo-steps li.done{color:var(--muted)}
-.demo-steps li.done .n{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
-.demo-sub{margin-top:10px;font-size:12.5px;color:var(--subtle)}
-@media (max-width:760px){
-  .demo-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
-  .demo-steps li + li::before{display:none}
-}
-@media (max-width:560px){
-  .compose-foot{padding:12px 16px}
-  .fixall{padding:0 10px}
-}
-@media (max-width:960px){
+.empty strong{font-family:var(--serif);font-weight:400;font-size:22px;color:var(--ink);font-variation-settings:"opsz" 24}
+.empty .tick{width:28px;height:28px;color:var(--ok);margin-bottom:6px}
+.panel-foot{border-top:1px solid var(--rule);padding:10px 16px;font-size:12px;color:var(--faint);display:flex;justify-content:space-between;gap:8px;font-family:var(--mono)}
+.caption{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:16px;font-size:13.5px;color:var(--muted)}
+.caption b{color:var(--ink);font-weight:600;margin-right:6px}
+.caption button{border:0;background:none;padding:0;font-size:13.5px;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.caption button svg{transition:transform .4s var(--ease)}
+.caption button:hover svg{transform:rotate(-120deg)}
+@media (max-width:980px){
   .console-body{grid-template-columns:1fr}
-  .panel{border-left:0;border-top:1px solid var(--line);max-height:none}
-  .list{min-height:200px}
+  .panel{border-left:0;border-top:1px solid var(--rule);max-height:none}
+  .list{min-height:180px}
   .engine .hide-sm{display:none}
 }
-@media (max-width:560px){
-  .console-bar{flex-direction:column;align-items:stretch}
-  .tabs{display:flex}
-  .tab{flex:1;justify-content:center;padding:6px 8px}
-  .tab .lbl-long{display:none}
-  .tab .lbl-short{display:inline}
-  .engine{justify-content:space-between}
+@media (max-width:600px){
+  .demo{margin-bottom:80px}
+  .demo .sec-grid{padding-top:48px}
+  .console{margin-top:28px}
+  .console-bar{flex-direction:column;gap:0;padding:0 16px}
+  .tabs{gap:20px}
+  .engine{padding:8px 0 10px;border-top:1px solid var(--rule);justify-content:space-between}
   .meta-row{padding:10px 16px}
-  .editor .backdrop,.editor textarea{padding:16px 16px 20px}
+  .editor .backdrop,.editor textarea{padding:16px 16px 22px;font-size:15px}
+  .compose-foot{padding:12px 12px 12px 16px}
   .verdict .long{display:none}
 }
 
-/* ------------------------------------------------------------------ sections */
-.section{padding:112px 0;border-top:1px solid var(--line)}
-.section.tint{background:var(--surface)}
-.kicker{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.01em;margin-bottom:14px}
-.section h2{font-size:clamp(30px,3.4vw,42px);line-height:1.12;letter-spacing:-.03em;max-width:720px}
-.section .intro{margin-top:16px;font-size:17px;color:var(--muted);max-width:620px;line-height:1.6}
-.head-split{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap}
-@media (max-width:700px){.section{padding:72px 0}}
-
-/* how it works */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border:1px solid var(--line);border-radius:var(--r-lg);background:#fff;overflow:hidden}
-.step{padding:28px 28px 32px;position:relative}
-.step + .step{border-left:1px solid var(--line)}
-.step .n{font-family:var(--mono);font-size:12px;color:var(--subtle)}
-.step h3{font-size:18px;margin-top:28px;letter-spacing:-.015em}
-.step p{margin-top:10px;font-size:15px;color:var(--muted)}
-.step .glyph{height:40px;width:40px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;margin-top:20px;color:var(--ink);background:var(--surface)}
-@media (max-width:860px){
-  .steps{grid-template-columns:1fr}
-  .step + .step{border-left:0;border-top:1px solid var(--line)}
-}
-
-/* rules */
-.rules-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:64px;align-items:center}
-.checks{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:18px}
-.checks li{display:grid;grid-template-columns:20px 1fr;gap:12px;font-size:15px;color:var(--muted)}
-.checks li strong{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
-.checks svg{margin-top:3px;color:var(--accent)}
-.code{border-radius:var(--r-lg);background:#0d1526;color:#d5dcea;box-shadow:var(--shadow-3);overflow:hidden;border:1px solid #1c2740}
-.code-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #1c2740;font-size:12.5px;color:#8b97ae}
-.code-bar .file{font-family:var(--mono);color:#c3cbdb}
-.code-bar .status{display:inline-flex;align-items:center;gap:6px}
-.code-bar .status i{width:6px;height:6px;border-radius:50%;background:#3ccf8e}
-.code pre{margin:0;padding:18px 0;font-size:13px;line-height:1.75;overflow-x:auto;counter-reset:ln}
-.code .ln{display:block;padding:0 20px 0 0}
-.code .ln::before{counter-increment:ln;content:counter(ln);display:inline-block;width:44px;padding-right:16px;text-align:right;color:#46526b;user-select:none}
-.tk-k{color:#8fb4ff}.tk-s{color:#a5e3b5}.tk-c{color:#5e6b86;font-style:italic}.tk-v{color:#f5c98b}.tk-p{color:#6c7a96}
-@media (max-width:960px){.rules-grid{grid-template-columns:1fr;gap:40px}}
-
-/* lifecycle */
-.lifecycle{margin-top:56px;border:1px solid var(--line);border-radius:var(--r-lg);background:#fff;overflow-x:auto}
-.lc-inner{min-width:760px;padding:28px 28px 32px}
-.lc-stages{display:grid;grid-template-columns:150px repeat(5,1fr);font-size:12.5px;color:var(--subtle)}
-.lc-stages div{padding-bottom:12px}
-.lc-stages div:not(:first-child){border-left:1px solid var(--line);padding-left:10px}
-.lc-row{display:grid;grid-template-columns:150px 1fr;align-items:center;min-height:92px;border-top:1px solid var(--line)}
-.lc-label{font-size:14px;font-weight:600;color:var(--ink);padding-right:16px}
-.lc-label span{display:block;font-weight:400;font-size:12.5px;color:var(--subtle);margin-top:2px}
-.lc-track{position:relative;height:92px;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:20% 100%}
-.lc-line{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--surface-2);transform:translateY(-50%)}
-.lc-exposure{position:absolute;top:50%;height:10px;transform:translateY(-50%) scaleX(0);transform-origin:left center;border-radius:2px;
-  background:repeating-linear-gradient(-45deg,rgba(217,45,32,.26) 0 5px,rgba(217,45,32,.12) 5px 10px);transition:transform 1.6s var(--ease-out) .15s}
-.lc-pin{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%) scale(0);border:3px solid #fff;transition:transform .45s var(--ease-out)}
-.lc-pin.bad{background:#d92d20;box-shadow:0 0 0 1px #d92d20}
-.lc-pin.good{background:var(--ok);box-shadow:0 0 0 1px var(--ok)}
-.lc-note{position:absolute;font-size:12.5px;white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .4s var(--ease),transform .4s var(--ease)}
+/* ======================================================================= §2 exposure window */
+.lifecycle{margin-top:56px;overflow-x:auto;border-bottom:1px solid var(--rule)}
+.lc-inner{min-width:760px}
+.lc-stages{display:grid;grid-template-columns:150px repeat(5,1fr);font-size:13px;color:var(--ink-2)}
+.lc-stages > div{padding:0 0 14px 12px;border-left:1px solid var(--rule)}
+.lc-stages > div:first-child{border-left:0;padding-left:0}
+.lc-stages small{display:block;font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:2px}
+.lc-row{display:grid;grid-template-columns:150px 1fr;align-items:center;border-top:1px solid var(--rule)}
+.lc-label{font-size:14px;font-weight:600;color:var(--ink);line-height:1.35}
+.lc-label span{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.lc-track{position:relative;height:104px;background-image:linear-gradient(to right,var(--rule) 1px,transparent 1px);background-size:20% 100%}
+.lc-line{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--rule-2)}
+.lc-exposure{position:absolute;top:50%;height:12px;margin-top:-6px;transform:scaleX(0);transform-origin:left center;background:repeating-linear-gradient(-45deg,rgba(200,56,29,.34) 0 1.5px,transparent 1.5px 6px);border-top:1px solid rgba(200,56,29,.5);border-bottom:1px solid rgba(200,56,29,.5);transition:transform 1.7s var(--ease-out) .15s}
+.lc-pin{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;transform:scale(0);border:3px solid #fff;transition:transform .45s var(--ease-out)}
+.lc-pin.bad{background:var(--red);box-shadow:0 0 0 1px var(--red)}
+.lc-pin.good{background:var(--green);box-shadow:0 0 0 1px var(--green)}
+.lc-note{position:absolute;font-size:13px;white-space:nowrap;opacity:0;transform:translateY(3px);transition:opacity .4s var(--ease),transform .4s var(--ease)}
 .lc-note strong{color:var(--ink);font-weight:600}
 .lc-note.top{bottom:calc(50% + 14px)}
 .lc-note.bottom{top:calc(50% + 14px);color:var(--muted)}
-.lifecycle.in .lc-exposure{transform:translateY(-50%) scaleX(1)}
-.lifecycle.in .lc-pin{transform:translate(-50%,-50%) scale(1)}
+.lifecycle.in .lc-exposure{transform:scaleX(1)}
+.lifecycle.in .lc-pin{transform:scale(1)}
 .lifecycle.in .lc-note{opacity:1;transform:none}
-.lifecycle.in .lc-pin.bad{transition-delay:1.55s}
-.lifecycle.in .lc-note.d1{transition-delay:1.7s}
 .lifecycle.in .lc-pin.good{transition-delay:.2s}
 .lifecycle.in .lc-note.d0{transition-delay:.35s}
+.lifecycle.in .lc-pin.bad{transition-delay:1.6s}
+.lifecycle.in .lc-note.d1{transition-delay:1.75s}
 
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
-.cmp{border:1px solid var(--line);border-radius:var(--r-lg);padding:24px 28px;background:#fff}
-.cmp.pro{border-color:var(--accent-line);background:linear-gradient(#fff,#fff) padding-box}
-.cmp h3{font-size:16px;display:flex;align-items:center;gap:10px}
-.cmp ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px;font-size:15px;color:var(--muted)}
-.cmp li{display:grid;grid-template-columns:18px 1fr;gap:10px}
-.cmp li svg{margin-top:4px}
-.cmp.re li svg{color:var(--subtle)}
-.cmp.pro li svg{color:var(--accent)}
-@media (max-width:760px){.compare{grid-template-columns:1fr}}
+.cmp{width:100%;border-collapse:collapse;margin-top:48px;font-size:15.5px}
+.cmp th,.cmp td{text-align:left;padding:16px 20px 16px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.cmp thead th{font-size:13.5px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--ink);padding-top:0}
+.cmp thead th.us{color:var(--ink);font-weight:600}
+.cmp tbody th{font-weight:500;color:var(--muted);width:24%;font-size:14.5px}
+.cmp td{color:var(--ink-2);width:38%}
+.cmp td.us{color:var(--ink)}
+@media (max-width:640px){
+  .cmp,.cmp tbody,.cmp tr,.cmp th,.cmp td{display:block;width:auto}
+  .cmp thead{display:none}
+  .cmp tbody tr{padding:14px 0;border-bottom:1px solid var(--rule)}
+  .cmp th,.cmp td{border:0;padding:2px 0}
+  .cmp td::before{content:attr(data-h) " — ";color:var(--faint)}
+}
 
-/* coverage */
-.coverage{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
-.cov{border:1px solid var(--line);border-radius:var(--r-lg);padding:24px;background:#fff}
-.cov .ico{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
-.cov h3{font-size:16px;margin-top:20px}
-.cov p{font-size:14.5px;color:var(--muted);margin-top:8px}
-.cov .ex{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--subtle);font-family:var(--mono)}
-@media (max-width:860px){.coverage{grid-template-columns:1fr}}
+/* ======================================================================= §3 how it works */
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;margin-top:56px}
+.art{position:relative;display:flex;flex-direction:column}
+.art + .art::before{content:"";position:absolute;left:-36px;top:120px;width:24px;height:1px;background:var(--ink)}
+.art + .art::after{content:"";position:absolute;left:-17px;top:116px;border:4.5px solid transparent;border-left:6px solid var(--ink);border-right:0}
+.art-frame{height:240px;border:1px solid var(--rule-2);border-radius:3px;background:#fff;overflow:hidden;position:relative}
+.art figcaption{margin-top:18px;font-size:15px;color:var(--ink-2);line-height:1.55}
+.art figcaption b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+.doc{padding:18px 22px;font-family:var(--serif);font-variation-settings:"opsz" 14;background:#fdfdfb}
+.doc-head{display:flex;justify-content:space-between;font-family:var(--sans);font-size:11.5px;color:var(--faint);padding-bottom:10px;border-bottom:1px solid var(--rule);margin-bottom:14px}
+.doc-h{font-weight:600;color:var(--ink);font-size:15px}
+.doc-p{margin-top:8px;font-size:15px;line-height:1.55;color:var(--ink-2)}
+.doc-p .hl{background:linear-gradient(transparent 58%,rgba(200,56,29,.16) 58%)}
+.rule-code{background:#15171b;border-color:#15171b;color:#d6d8dc;padding:16px 0;font-size:12.5px;line-height:1.72}
+.rule-code pre{margin:0;padding:0 18px;white-space:pre;overflow-x:auto}
+.tk-k{color:#9aa3b2}.tk-v{color:#fff}.tk-s{color:#f1b9ab}.tk-c{color:#6b7280}
+.snip{padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:#fff}
+.snip-text{font-size:14.5px;line-height:1.7;color:var(--ink)}
+.snip mark.f{color:inherit}
+.snip-card{border:1px solid var(--rule);border-radius:3px;padding:10px 12px 10px 14px;position:relative;font-size:13px}
+.snip-card::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:3px;background:#e07012;border-radius:3px 0 0 3px}
+.snip-card .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px}
+.snip-card .t{font-weight:600;color:var(--ink);font-size:13.5px;margin-top:4px}
+.snip-card .q{color:var(--muted);margin-top:2px}
+.snip-card .q s{text-decoration-color:var(--red);text-decoration-thickness:1.5px;color:var(--ink-2)}
+.snip-card .q em{font-style:normal;color:var(--green)}
+.snip-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--rule);font-size:12.5px;color:var(--muted)}
+.snip-foot strong{color:var(--ink);font-weight:600}
+.snip-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--crit);margin-right:8px;vertical-align:1px}
+.snip-foot .held{height:28px;padding:0 12px;border-radius:3px;background:var(--paper-2);border:1px solid var(--rule);color:var(--faint);display:inline-flex;align-items:center;font-size:12.5px}
+.props{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:64px}
+.props div{border-top:1px solid var(--ink);padding-top:16px;font-size:15px;color:var(--muted)}
+.props strong{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+@media (max-width:980px){
+  .chain,.props{grid-template-columns:1fr;gap:40px}
+  .art + .art::before,.art + .art::after{display:none}
+  .art-frame{height:auto;min-height:200px}
+}
 
-/* governance dashboard */
-.dash{margin-top:56px;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:#fff;box-shadow:var(--shadow-2);overflow:hidden}
-.dash-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px 12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.dash-bar .ttl{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;color:var(--ink)}
-.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:#fff;padding:6px 12px;font-size:12.5px;font-weight:550;color:var(--muted);transition:background-color .15s var(--ease),color .15s var(--ease)}
-.seg button + button{border-left:1px solid var(--line-strong)}
-.seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--ink)}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+/* ======================================================================= §4 coverage */
+.channels{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:56px}
+.channel{border-top:1px solid var(--ink);padding-top:20px}
+.channel h3{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:-.015em;line-height:1.1;font-variation-settings:"opsz" 48}
+.channel p{margin-top:12px;font-size:15.5px;color:var(--ink-2)}
+.channel ul{list-style:none;padding:0;margin:20px 0 0;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.channel li{padding:7px 0;border-top:1px solid var(--rule)}
+@media (max-width:860px){.channels{grid-template-columns:1fr;gap:40px}}
+
+/* ======================================================================= §5 governance dashboard */
+.dash{margin-top:56px;border:1px solid rgba(21,23,27,.16);border-radius:4px;background:#fff;overflow:hidden}
+.dash-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px 12px 20px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.dash-bar .ttl{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px;color:var(--ink)}
+.sample{font-size:11.5px;color:var(--muted);border:1px solid var(--rule-2);border-radius:2px;padding:1px 6px;font-weight:400}
+.seg{display:inline-flex;border:1px solid var(--rule-2);border-radius:3px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:6px 12px;font-size:13px;color:var(--muted);transition:background-color .15s var(--ease),color .15s var(--ease)}
+.seg button + button{border-left:1px solid var(--rule-2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--rule)}
 .kpi{padding:20px}
-.kpi + .kpi{border-left:1px solid var(--line)}
-.kpi .l{font-size:12.5px;color:var(--muted)}
-.kpi .v{font-size:28px;font-weight:600;color:var(--ink);letter-spacing:-.02em;margin-top:6px;line-height:1.1}
-.kpi .d{font-size:12px;color:var(--subtle);margin-top:4px}
+.kpi + .kpi{border-left:1px solid var(--rule)}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .v{font-size:30px;font-weight:500;color:var(--ink);letter-spacing:-.02em;margin-top:6px;line-height:1.1}
+.kpi .d{font-size:12.5px;color:var(--faint);margin-top:4px}
 .dash-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 .dash-cell{padding:20px}
-.dash-cell + .dash-cell{border-left:1px solid var(--line)}
-.dash-cell h4{font-size:13.5px;font-weight:600;letter-spacing:-.005em}
-.dash-cell .sub{font-size:12px;color:var(--subtle);margin-top:2px}
+.dash-cell + .dash-cell{border-left:1px solid var(--rule)}
+.dash-cell h4{font-size:14px;font-weight:600}
+.dash-cell .sub{font-size:12.5px;color:var(--faint);margin-top:2px}
 .cols{position:relative;height:200px;margin-top:20px;display:flex;align-items:flex-end;gap:3px;padding-left:34px}
 .cols .grid{position:absolute;inset:0 0 0 34px;pointer-events:none}
-.cols .grid div{position:absolute;left:0;right:0;border-top:1px solid var(--surface-2)}
-.cols .grid div:last-child{border-top-color:var(--line-strong)}
-.cols .grid span{position:absolute;right:calc(100% + 8px);top:-8px;font-size:11px;color:var(--subtle)}
+.cols .grid div{position:absolute;left:0;right:0;border-top:1px solid var(--paper-3)}
+.cols .grid div:last-child{border-top-color:var(--rule-2)}
+.cols .grid span{position:absolute;right:calc(100% + 8px);top:-8px;font-size:11px;color:var(--faint);font-family:var(--mono)}
 .col{flex:1;height:100%;display:flex;align-items:flex-end;position:relative;z-index:1}
-.col i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;transform-origin:bottom;transition:height .55s var(--ease-out),background-color .15s var(--ease)}
-.col:hover i{background:#1e3a8a}
-.cols-x{display:flex;justify-content:space-between;padding-left:34px;margin-top:8px;font-size:11px;color:var(--subtle)}
+.col i{display:block;width:100%;background:#3a404a;border-radius:2px 2px 0 0;transition:height .6s var(--ease-out),background-color .15s var(--ease)}
+.col:hover i{background:var(--ink)}
+.cols-x{display:flex;justify-content:space-between;padding-left:34px;margin-top:8px;font-size:11px;color:var(--faint);font-family:var(--mono)}
 .bars{margin-top:20px;display:grid;gap:14px}
 .bar-row{display:grid;gap:6px;cursor:default}
-.bar-row .top{display:flex;justify-content:space-between;font-size:13px}
-.bar-row .top span:first-child{color:var(--text)}
-.bar-row .top span:last-child{color:var(--muted)}
-.bar-track{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
-.bar-track i{display:block;height:100%;background:var(--accent);border-radius:0 3px 3px 0;width:0;transition:width .6s var(--ease-out)}
-.bar-row:hover .bar-track i{background:#1e3a8a}
-.teams{width:100%;border-collapse:collapse;font-size:13.5px}
-.teams th{text-align:left;font-weight:500;font-size:12px;color:var(--subtle);padding:10px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
-.teams td{padding:12px 20px;border-bottom:1px solid var(--line);color:var(--text)}
+.bar-row .top{display:flex;justify-content:space-between;font-size:13.5px}
+.bar-row .top span:first-child{color:var(--ink-2)}
+.bar-row .top span:last-child{color:var(--muted);font-family:var(--mono);font-size:12.5px}
+.bar-track{height:6px;background:var(--paper-2);border-radius:1px;overflow:hidden}
+.bar-track i{display:block;height:100%;background:#3a404a;width:0;border-radius:0 2px 2px 0;transition:width .65s var(--ease-out),background-color .15s var(--ease)}
+.bar-row:hover .bar-track i{background:var(--ink)}
+.teams{width:100%;border-collapse:collapse;font-size:14px}
+.teams th{text-align:left;font-weight:500;font-size:12.5px;color:var(--faint);padding:10px 20px;border-bottom:1px solid var(--rule);background:var(--paper-2)}
+.teams td{padding:12px 20px;border-bottom:1px solid var(--rule);color:var(--ink-2)}
 .teams tr:last-child td{border-bottom:0}
-.teams td.r,.teams th.r{text-align:right}
-.trend{font-size:12.5px;font-weight:550}
+.teams .r{text-align:right}
+.teams td.r{font-family:var(--mono);font-size:13px}
 .trend.down{color:var(--ok)}
 .trend.up{color:var(--crit)}
-.sample{font-size:11.5px;color:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-weight:500}
-.tip{position:fixed;z-index:80;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;padding:7px 10px;border-radius:6px;box-shadow:var(--shadow-2);opacity:0;transform:translateY(4px);transition:opacity .12s var(--ease),transform .12s var(--ease);white-space:nowrap}
+.tip{position:fixed;z-index:80;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;padding:7px 10px;border-radius:3px;opacity:0;transform:translateY(4px);transition:opacity .12s var(--ease),transform .12s var(--ease);white-space:nowrap}
 .tip.show{opacity:1;transform:none}
 .tip b{font-weight:600}
-.tip span{color:#aab4c8}
+.tip span{color:#b4b8c0}
 @media (max-width:900px){
   .kpis{grid-template-columns:repeat(2,1fr)}
   .kpi:nth-child(3){border-left:0}
-  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .kpi:nth-child(n+3){border-top:1px solid var(--rule)}
   .dash-grid{grid-template-columns:1fr}
-  .dash-cell + .dash-cell{border-left:0;border-top:1px solid var(--line)}
+  .dash-cell + .dash-cell{border-left:0;border-top:1px solid var(--rule)}
   .teams .hide-sm{display:none}
 }
 
-/* security */
-.sec-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:64px;align-items:start}
-.sec-list{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:#fff}
-.sec-item{padding:24px;border-bottom:1px solid var(--line)}
-.sec-item:nth-child(odd){border-right:1px solid var(--line)}
-.sec-item:nth-last-child(-n+2){border-bottom:0}
-.sec-item svg{color:var(--ink)}
-.sec-item h3{font-size:15px;margin-top:16px;letter-spacing:-.01em}
-.sec-item p{font-size:14px;color:var(--muted);margin-top:6px}
-.flow{margin-top:36px;border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;background:#fff;font-size:13px}
-.flow-node{border:1px solid var(--line-strong);border-radius:8px;padding:9px 12px;background:#fff;color:var(--ink);font-weight:550;white-space:nowrap;text-align:center}
-.flow-node small{display:block;font-weight:400;color:var(--subtle);font-size:11.5px}
-.flow-boundary{border:1px dashed #a9c0f5;border-radius:10px;padding:20px 16px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;position:relative;background:var(--accent-soft)}
-.flow-boundary > em{position:absolute;top:-9px;left:12px;font-style:normal;font-size:11px;background:#fff;padding:0 6px;color:var(--accent);font-weight:600;border-radius:4px}
-.flow-h{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--subtle);min-width:56px}
-.flow-h i{display:block;width:100%;height:1px;background:var(--line-strong);position:relative}
-.flow-h i::after{content:"";position:absolute;right:-1px;top:-3px;border:3.5px solid transparent;border-left:5px solid var(--line-strong)}
-.flow-v{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:10px;height:44px;font-size:11px;color:var(--subtle)}
-.flow-v i{grid-column:2}
-.flow-v span{grid-column:3;line-height:1.3}
-.flow-v i{display:block;width:1px;height:100%;background:var(--line-strong);position:relative}
-.flow-v i::after{content:"";position:absolute;bottom:-1px;left:-3px;border:3.5px solid transparent;border-top:5px solid var(--line-strong)}
+/* ======================================================================= §6 security */
+.sec-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;margin-top:56px;align-items:start}
+.flow{border:1px solid var(--rule-2);border-radius:3px;padding:28px 24px 24px;background:#fff;font-size:13.5px}
+.flow-boundary{border:1px dashed var(--ink);border-radius:3px;padding:22px 16px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;position:relative}
+.flow-boundary > em{position:absolute;top:-10px;left:12px;font-style:normal;font-size:12px;background:#fff;padding:0 6px;color:var(--ink);font-weight:600}
+.flow-node{border:1px solid var(--rule-2);border-radius:3px;padding:10px 12px;background:#fff;color:var(--ink);font-weight:500;text-align:center}
+.flow-node small{display:block;font-weight:400;color:var(--faint);font-size:12px}
+.flow-node.local{border-color:var(--ink)}
+.flow-h{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--faint);min-width:56px;font-family:var(--mono)}
+.flow-h i{display:block;width:100%;height:1px;background:var(--ink);position:relative}
+.flow-h i::after{content:"";position:absolute;right:-1px;top:-4px;border:4.5px solid transparent;border-left:6px solid var(--ink);border-right:0}
+.flow-v{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:10px;height:48px;font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.flow-v i{grid-column:2;display:block;width:1px;height:100%;background:var(--ink);position:relative}
+.flow-v i::after{content:"";position:absolute;bottom:-1px;left:-4px;border:4.5px solid transparent;border-top:6px solid var(--ink);border-bottom:0}
+.flow-v span{grid-column:3}
 .flow-out{display:flex;justify-content:center}
-@media (max-width:960px){.sec-grid{grid-template-columns:1fr;gap:40px}}
-@media (max-width:620px){
-  .sec-list{grid-template-columns:1fr}
-  .sec-item:nth-child(odd){border-right:0}
-  .sec-item:nth-last-child(2){border-bottom:1px solid var(--line)}
-  .flow-node{white-space:normal}
+.flow-cap{margin-top:16px;font-size:13.5px;color:var(--muted)}
+.flow-cap b{color:var(--ink);font-weight:600;margin-right:6px}
+.point{display:grid;grid-template-columns:44px 1fr;padding:18px 0;border-top:1px solid var(--rule)}
+.point:first-child{border-top:1px solid var(--ink)}
+.point .i{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:17px;line-height:1.4}
+.point h3{font-size:16px}
+.point p{font-size:15px;color:var(--ink-2);margin-top:4px}
+@media (max-width:960px){.sec-split{grid-template-columns:1fr;gap:48px}}
+@media (max-width:520px){
+  .flow{padding:24px 16px 16px}
+  .flow-boundary{grid-template-columns:1fr;gap:0}
+  .flow-h{flex-direction:row;height:36px;justify-content:center;gap:10px}
+  .flow-h span{order:2}
+  .flow-h i{width:1px;height:100%;order:1}
+  .flow-h i::after{right:auto;top:auto;bottom:-1px;left:-4px;border:4.5px solid transparent;border-top:6px solid var(--ink);border-bottom:0}
 }
 
-/* proof */
-.proof{display:grid;grid-template-columns:repeat(3,1fr);margin-top:56px;border-top:1px solid var(--ink)}
-.stat{padding:28px 28px 0 0}
-.stat + .stat{padding-left:28px;border-left:1px solid var(--line)}
-.stat .big{font-size:clamp(44px,5vw,60px);font-weight:600;color:var(--ink);letter-spacing:-.04em;line-height:1}
-.stat .big small{font-size:.45em;color:var(--subtle);font-weight:500;letter-spacing:-.01em;margin-left:4px}
-.stat h3{font-size:15px;margin-top:16px;letter-spacing:-.01em}
-.stat p{font-size:14px;color:var(--muted);margin-top:6px;max-width:300px}
-.footnote{margin-top:40px;font-size:12.5px;color:var(--subtle)}
-@media (max-width:760px){
-  .proof{grid-template-columns:1fr}
-  .stat + .stat{padding-left:0;border-left:0;border-top:1px solid var(--line);margin-top:28px}
-}
+/* ======================================================================= §7 results */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:56px}
+.stat{border-top:1px solid var(--ink);padding-top:20px}
+.stat .big{font-family:var(--serif);font-size:clamp(72px,8.4vw,116px);line-height:.95;letter-spacing:-.035em;color:var(--ink);font-weight:350;font-variation-settings:"opsz" 72}
+.stat .big .u{font-size:.42em;letter-spacing:-.01em;color:var(--muted);margin-left:.06em}
+.stat .big sup{font-family:var(--sans);font-size:13px;letter-spacing:0;color:var(--red);vertical-align:top;position:relative;top:.9em;margin-left:4px;font-weight:500}
+.stat h3{margin-top:18px;font-size:16px}
+.notes{margin:56px 0 0;padding:16px 0 0;border-top:1px solid var(--rule);list-style:none;font-size:13px;color:var(--muted);display:grid;gap:4px}
+.notes li{display:grid;grid-template-columns:20px 1fr}
+.notes span{color:var(--red)}
+@media (max-width:760px){.stats{grid-template-columns:1fr;gap:36px}}
 
-/* cta */
-.cta{padding:96px 0;border-top:1px solid var(--line);background:var(--ink);color:#c5cdda}
-.cta-grid{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap}
-.cta h2{color:#fff;font-size:clamp(30px,3.4vw,42px);letter-spacing:-.03em;line-height:1.12;max-width:620px}
-.cta p{margin-top:16px;font-size:17px;max-width:560px;color:#a9b3c4}
-.cta .btn-primary{background:#fff;color:var(--ink);box-shadow:none}
-.cta .btn-primary:hover{background:#e8ecf3}
-.cta .btn-ghost{color:#fff;border-color:#2f3a51}
-.cta .btn-ghost:hover{background:#151f33}
-.cta .mail{margin-top:14px;font-size:13.5px;color:#8892a6}
-.cta .mail a{color:#d5dcea;border-bottom:1px solid #3a4560}
+/* ======================================================================= closing */
+.closing{background:var(--ink);color:#c9ccd2;padding:120px 0}
+.closing-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:64px;align-items:end}
+.closing h2{font-family:var(--serif);color:#fff;font-weight:380;font-size:clamp(40px,5.4vw,72px);line-height:1.02;letter-spacing:-.025em;font-variation-settings:"opsz" 72}
+.closing h2 em{font-style:italic;font-weight:340}
+.closing p{font-size:17px;color:#aeb2ba;max-width:30em}
+.closing .actions{margin-top:28px}
+.closing .btn-ink{background:#fff;color:var(--ink)}
+.closing .btn-ink:hover{background:#e9e9e6}
+.closing .ulink{color:#fff}
+@media (max-width:900px){.closing{padding:88px 0}.closing-grid{grid-template-columns:1fr;gap:28px}}
 
-/* footer */
-.footer{padding:48px 0 40px;font-size:13.5px;color:var(--muted)}
-.footer-grid{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap}
-.footer-links{display:flex;gap:48px;flex-wrap:wrap}
-.footer-links h4{font-size:12.5px;color:var(--subtle);font-weight:500;letter-spacing:0;margin-bottom:12px}
-.footer-links a{display:block;padding:3px 0;color:var(--text)}
-.footer-links a:hover{color:var(--accent)}
-.footer-bottom{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--subtle)}
+/* ======================================================================= footer */
+.footer{padding:56px 0 40px;font-size:14px;color:var(--muted)}
+.footer-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px}
+.footer-links{display:flex;gap:64px}
+.footer-links h4{font-size:12.5px;font-weight:500;color:var(--faint);margin-bottom:10px}
+.footer-links a{display:block;padding:3px 0;color:var(--ink-2);transition:color .15s var(--ease)}
+.footer-links a:hover{color:var(--ink)}
+.footer-bottom{margin-top:48px;padding-top:18px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--faint)}
+@media (max-width:700px){.footer-grid{grid-template-columns:1fr}.footer-links{gap:48px}}
 
-@media (prefers-reduced-motion: reduce){
+@media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important}
 }
@@ -501,441 +498,425 @@ p{margin:0}
 
 <body>
 
-<!-- ============================================================ Header -->
 <header class="site-header" id="top">
   <div class="wrap header-inner">
-    <a href="#top" class="brand" aria-label="SafeRail AI home">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b1220"/><path d="M11 7v18M21 7v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8 12h16M8 20h16" stroke="#5b8cff" stroke-width="2.4" stroke-linecap="round"/></svg>
-      SafeRail AI
+    <a href="#top" class="brand" aria-label="SafeRail AI, back to top">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#15171b"/><path d="M11 7v18M21 7v18" stroke="#fff" stroke-width="2.4"/><path d="M7 12.5h18" stroke="#fff" stroke-width="2.4"/><path d="M7 19.5h18" stroke="#e0492c" stroke-width="2.4"/></svg>
+      <span>SafeRail <span class="ai">AI</span></span>
     </a>
     <nav class="nav" aria-label="Primary">
+      <a href="#demo">Live demo</a>
       <a href="#how">How it works</a>
-      <a href="#proactive">Proactive vs reactive</a>
       <a href="#governance">Governance</a>
       <a href="#security">Security</a>
-      <a href="#proof">Proof</a>
+      <a href="#results">Results</a>
     </nav>
-    <div class="header-cta">
-      <a class="btn btn-primary" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request demo</a>
-      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="m1" d="M3 6h12"/><path class="m2" d="M3 12h12"/></svg>
-      </button>
-    </div>
+    <a class="btn btn-ink btn-sm" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request a demo</a>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path class="m1" d="M3 6h12"/><path class="m2" d="M3 12h12"/></svg>
+    </button>
   </div>
-  <div class="mobile-nav" id="mobileNav">
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile">
+    <a href="#demo">Live demo</a>
     <a href="#how">How it works</a>
-    <a href="#proactive">Proactive vs reactive</a>
     <a href="#governance">Governance</a>
     <a href="#security">Security</a>
-    <a href="#proof">Proof</a>
-    <a class="btn btn-primary" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request demo</a>
-  </div>
+    <a href="#results">Results</a>
+    <a class="btn btn-ink" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request a demo</a>
+  </nav>
 </header>
 
 <main>
 
-<!-- ============================================================ Hero -->
+<!-- ================================================================= Hero -->
 <section class="hero">
   <div class="wrap">
-    <div class="hero-grid">
+    <p class="kick">Proactive compliance guardrails for regulated organizations</p>
+    <h1 class="display">
+      <span class="line" aria-hidden="true">Compliance that</span>
+      <span class="line redline" id="redline" aria-hidden="true"><del>detects</del><span class="mk"></span><ins>prevents.</ins></span>
+      <span class="sr-only">Compliance that prevents, not detects.</span>
+    </h1>
+    <div class="hero-foot">
       <div>
-        <p class="eyebrow"><span class="rule" aria-hidden="true"></span>Built for regulated organizations</p>
-        <h1>Compliance risk, caught <span class="hl">as it’s typed.</span></h1>
-      </div>
-      <div>
-        <p class="hero-lede">SafeRail evaluates text in real time as employees write across email, chat, and AI tools — flagging policy risk and guiding the fix before anything is sent, not weeks later in an audit.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request demo
-            <svg class="arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7h9M8 3.5 11.5 7 8 10.5"/></svg>
+        <p class="lede">SafeRail evaluates text in real time as employees type across email, chat, and AI tools — so policy issues are corrected before anything is sent, not discovered weeks later in an audit.</p>
+        <div class="actions">
+          <a class="btn btn-ink" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request a demo
+            <svg class="arr" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4"/></svg>
           </a>
-          <a class="btn btn-secondary btn-lg" href="#how">How it works</a>
+          <a class="btn btn-line" href="#demo">Try the live demo</a>
         </div>
       </div>
+      <dl class="spec">
+        <div><dt>Moment of control</dt><dd>Pre-send, while writing</dd></div>
+        <div><dt>Coverage</dt><dd>Email · Chat · AI tools</dd></div>
+        <div><dt>Privacy model</dt><dd>Local inference</dd></div>
+      </dl>
     </div>
-    <dl class="facts">
-      <div class="fact"><dt>Moment of control</dt><dd>Pre-send, while writing</dd></div>
-      <div class="fact"><dt>Coverage</dt><dd>Email · Chat · AI tools</dd></div>
-      <div class="fact"><dt>Privacy model</dt><dd>Local inference</dd></div>
-    </dl>
   </div>
 </section>
 
-<!-- ============================================================ Live console -->
-<section class="demo" aria-labelledby="demo-title">
+<!-- ================================================================= §1 Live demo -->
+<section class="demo" id="demo">
   <div class="wrap">
-    <h2 id="demo-title" class="sr-only">Live detection demo</h2>
-    <div class="console" id="console">
-      <div class="console-bar">
-        <div class="tabs" role="tablist" aria-label="Where the employee is writing">
-          <span class="tab-ind" aria-hidden="true"></span>
-          <button class="tab" role="tab" aria-selected="true" data-scenario="ai" id="tab-ai" aria-controls="composer">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.75v2.5M8 11.75v2.5M1.75 8h2.5M11.75 8h2.5"/><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5"/></svg>
-            <span class="lbl-long">AI assistant</span><span class="lbl-short">AI</span>
-          </button>
-          <button class="tab" role="tab" aria-selected="false" data-scenario="email" id="tab-email" aria-controls="composer" tabindex="-1">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5"/><path d="m2.5 4.5 5.5 4 5.5-4" stroke-linejoin="round"/></svg>
-            Email
-          </button>
-          <button class="tab" role="tab" aria-selected="false" data-scenario="chat" id="tab-chat" aria-controls="composer" tabindex="-1">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.25 3.75c0-.83.67-1.5 1.5-1.5h8.5c.83 0 1.5.67 1.5 1.5v6c0 .83-.67 1.5-1.5 1.5H6.5L3.5 13.75v-2.5a1.25 1.25 0 0 1-1.25-1.25z"/></svg>
-            <span class="lbl-long">Team chat</span><span class="lbl-short">Chat</span>
-          </button>
-        </div>
-        <div class="engine" aria-hidden="true">
-          <span class="item"><span class="dot"></span>Guardrail active</span>
-          <span class="sep hide-sm"></span>
-          <span class="item hide-sm">On-device</span>
-          <span class="sep"></span>
-          <span class="item">Last scan <span class="lat num" id="lat">—</span></span>
-        </div>
-      </div>
-
-      <div class="console-body">
-        <div class="composer" id="composer" role="tabpanel" aria-labelledby="tab-ai">
-          <div class="compose-meta" id="meta"></div>
-          <div class="editor" id="editor">
-            <div class="backdrop" id="backdrop" aria-hidden="true"></div>
-            <textarea id="draft" spellcheck="false" aria-label="Draft. Policy risk is detected as you type." placeholder="Write or paste something…"></textarea>
-          </div>
-          <div class="compose-foot">
-            <div class="verdict clear" id="verdict" aria-live="polite">
-              <span class="ic" aria-hidden="true"></span><span class="txt"></span>
-            </div>
-            <div class="foot-actions">
-              <button class="fixall off" id="fixAll" type="button" tabindex="-1">
-                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 2.75 2.75L11.5 4"/></svg>
-                Fix all
-              </button>
-              <button class="send" id="send" data-state="blocked" type="button"></button>
-            </div>
-          </div>
-        </div>
-
-        <aside class="panel" aria-label="Findings">
-          <div class="panel-head">
-            <h3>Findings <span class="count num" id="count">0</span></h3>
-          </div>
-          <div class="ctx" id="ctx"></div>
-          <div class="list" id="list">
-            <div class="empty show" id="empty">
-              <span class="seal" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 9.5 3 3 6-7"/></svg></span>
-              <strong>No policy risk detected</strong>
-              <span>Findings appear here the moment risk is detected.</span>
-            </div>
-          </div>
-          <div class="panel-foot"><span>Evaluated on every keystroke</span><span class="mono" id="charCount">0 chars</span></div>
-        </aside>
-      </div>
-    </div>
-    <div class="demo-note">
-      <ol class="demo-steps" id="steps" aria-label="Demo progress">
-        <li><span class="n">1</span>Write or paste</li>
-        <li><span class="n">2</span>Risk explained in context</li>
-        <li><span class="n">3</span>Fix in one click</li>
-        <li><span class="n">4</span>Send safely</li>
-      </ol>
-      <button type="button" id="replay">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-3.98"/><path d="M2.5 2.5v3h3"/></svg>
-        Replay
-      </button>
-    </div>
-    <p class="demo-sub">Interactive — click into the draft and try your own text. The demo runs entirely in your browser; nothing is transmitted.</p>
-    <noscript><p class="demo-sub">Enable JavaScript to try the live detection demo.</p></noscript>
-  </div>
-</section>
-
-<!-- ============================================================ How it works -->
-<section class="section" id="how">
-  <div class="wrap">
-    <p class="kicker">How it works</p>
-    <h2>Written policy in, real-time guardrails out.</h2>
-    <p class="intro">SafeRail is a compliance companion that flags policy risk while content is written and helps employees correct it before anything leaves the organization.</p>
-
-    <div class="steps">
-      <div class="step">
-        <span class="n">01</span>
-        <div class="glyph" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 1.75h6.5L14 5.25v11H4z"/><path d="M10.25 1.75v3.75H14M6.5 9h5M6.5 12h5" stroke-linecap="round"/></svg></div>
-        <h3>Policies become rules</h3>
-        <p>Internal policies and supervisory procedures are converted into structured rules — scoped by channel, team, and severity — that your compliance team reviews and approves.</p>
-      </div>
-      <div class="step">
-        <span class="n">02</span>
-        <div class="glyph" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 9h2.5l2-5 3.5 10 2-5H16"/></svg></div>
-        <h3>Evaluated as people write</h3>
-        <p>Rules run continuously while text is composed in email, chat, and AI tools. Risk is surfaced inline, at the exact phrase, before the send button is pressed.</p>
-      </div>
-      <div class="step">
-        <span class="n">03</span>
-        <div class="glyph" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.75 3 4v4.5c0 3.6 2.5 6.6 6 7.75 3.5-1.15 6-4.15 6-7.75V4z"/><path d="m6.25 9 2 2 3.5-4"/></svg></div>
-        <h3>Corrected before send</h3>
-        <p>Employees see why something was flagged and a compliant alternative. High-severity rules can hold the message until the issue is resolved.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================================ Rules -->
-<section class="section tint" id="rules">
-  <div class="wrap rules-grid">
-    <div>
-      <p class="kicker">Policy-to-rules</p>
-      <h2>Rules your compliance team can read, review, and sign off.</h2>
-      <p class="intro">No black box. Every detection traces back to a versioned rule tied to the obligation it enforces, so you can explain exactly why a message was held.</p>
-      <ul class="checks">
-        <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><div><strong>Versioned and auditable</strong>Changes are reviewed and approved like any other control.</div></li>
-        <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><div><strong>Scoped precisely</strong>Apply rules by channel, business unit, or role — not one global filter.</div></li>
-        <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg><div><strong>Graduated actions</strong>Inform, warn, or hold until resolved — matched to the severity of the risk.</div></li>
-      </ul>
-    </div>
-    <div class="code" role="figure" aria-label="Example rule definition">
-      <div class="code-bar"><span class="file">rules/communications/performance-claims.yaml</span><span class="status"><i></i>Approved · v3</span></div>
-<pre><code><span class="ln"><span class="tk-k">rule</span><span class="tk-p">:</span> <span class="tk-v">COM-2210</span></span><span class="ln"><span class="tk-k">title</span><span class="tk-p">:</span> <span class="tk-s">Performance presented as certain</span></span><span class="ln"><span class="tk-k">obligation</span><span class="tk-p">:</span> <span class="tk-s">FINRA Rule 2210 — fair and balanced</span></span><span class="ln"><span class="tk-k">severity</span><span class="tk-p">:</span> <span class="tk-v">high</span></span><span class="ln"><span class="tk-k">channels</span><span class="tk-p">:</span> <span class="tk-p">[</span>email<span class="tk-p">,</span> chat<span class="tk-p">,</span> ai_tools<span class="tk-p">]</span></span><span class="ln"><span class="tk-k">applies_to</span><span class="tk-p">:</span> <span class="tk-p">[</span>wealth_advisory<span class="tk-p">,</span> institutional_sales<span class="tk-p">]</span></span><span class="ln"> </span><span class="ln"><span class="tk-k">detect</span><span class="tk-p">:</span></span><span class="ln">  <span class="tk-k">require</span><span class="tk-p">:</span> <span class="tk-p">[</span>performance_reference<span class="tk-p">,</span> certainty_language<span class="tk-p">]</span></span><span class="ln">  <span class="tk-k">escalate_when</span><span class="tk-p">:</span> <span class="tk-p">[</span>client_facing<span class="tk-p">,</span> external_destination<span class="tk-p">]</span></span><span class="ln">  <span class="tk-k">ignore_when</span><span class="tk-p">:</span> <span class="tk-p">[</span>negated<span class="tk-p">]</span>  <span class="tk-c"># "not a guarantee" passes</span></span><span class="ln">  <span class="tk-k">examples</span><span class="tk-p">:</span></span><span class="ln">    <span class="tk-p">-</span> <span class="tk-s">"the 8% is basically guaranteed"</span></span><span class="ln">    <span class="tk-p">-</span> <span class="tk-s">"this can&#39;t really go down from here"</span></span><span class="ln"> </span><span class="ln"><span class="tk-k">action</span><span class="tk-p">:</span> <span class="tk-v">hold_until_resolved</span></span><span class="ln"><span class="tk-k">guidance</span><span class="tk-p">:</span> <span class="tk-s">&gt;</span></span><span class="ln">  <span class="tk-s">Describe targets and risks; never promise outcomes.</span></span><span class="ln"><span class="tk-k">report</span><span class="tk-p">:</span> <span class="tk-p">[</span>rule<span class="tk-p">,</span> severity<span class="tk-p">,</span> channel<span class="tk-p">,</span> team<span class="tk-p">]</span>  <span class="tk-c"># metadata only</span></span></code></pre>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================================ Proactive vs reactive -->
-<section class="section" id="proactive">
-  <div class="wrap">
-    <p class="kicker">Proactive vs reactive</p>
-    <h2>Most controls find the problem after it ships. SafeRail closes the window.</h2>
-    <p class="intro">Surveillance and audits detect issues after a message is already delivered. By then the exposure exists and remediation is the only option.</p>
-
-    <div class="lifecycle" id="lifecycle" role="img" aria-label="Message lifecycle. Reactive review detects issues at the surveillance stage, days to weeks after sending. SafeRail detects and corrects them while drafting, before the message is sent.">
-      <div class="lc-inner">
-        <div class="lc-stages" aria-hidden="true">
-          <div></div><div>Drafted</div><div>Sent</div><div>Delivered &amp; archived</div><div>Surveillance sample</div><div>Review &amp; remediation</div>
-        </div>
-        <div class="lc-row" aria-hidden="true">
-          <div class="lc-label">Reactive review<span>Post-send detection</span></div>
-          <div class="lc-track">
-            <div class="lc-line"></div>
-            <div class="lc-exposure" style="left:20%;width:60%"></div>
-            <div class="lc-pin bad" style="left:80%"></div>
-            <div class="lc-note top d1" style="left:20%"><strong>Exposure window</strong></div>
-            <div class="lc-note bottom d1" style="left:calc(80% - 132px)">Detected days to weeks later</div>
-          </div>
-        </div>
-        <div class="lc-row" aria-hidden="true">
-          <div class="lc-label">SafeRail<span>Pre-send prevention</span></div>
-          <div class="lc-track">
-            <div class="lc-line"></div>
-            <div class="lc-pin good" style="left:10%"></div>
-            <div class="lc-note top d0" style="left:calc(10% - 7px)"><strong>Detected &amp; corrected</strong></div>
-            <div class="lc-note bottom d0" style="left:calc(10% - 7px)">No exposure — nothing risky was sent</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="compare">
-      <div class="cmp re">
-        <h3>Reactive systems</h3>
-        <ul>
-          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8"/></svg>Found during audits or periodic reviews</li>
-          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8"/></svg>Remediation required post-incident</li>
-          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h8"/></svg>Exposure already exists when flagged</li>
-        </ul>
-      </div>
-      <div class="cmp pro">
-        <h3>SafeRail</h3>
-        <ul>
-          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>Real-time detection while writing</li>
-          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>Immediate, specific correction guidance</li>
-          <li><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>Reduced incident probability at the source</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="coverage">
-      <div class="cov">
-        <div class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5"/><path d="m2.5 4.5 5.5 4 5.5-4" stroke-linejoin="round"/></svg></div>
-        <h3>Email</h3>
-        <p>Client and counterparty correspondence checked before it leaves the outbox, including external-recipient context.</p>
-        <div class="ex">promissory · MNPI · off-channel</div>
-      </div>
-      <div class="cov">
-        <div class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.25 3.75c0-.83.67-1.5 1.5-1.5h8.5c.83 0 1.5.67 1.5 1.5v6c0 .83-.67 1.5-1.5 1.5H6.5L3.5 13.75v-2.5a1.25 1.25 0 0 1-1.25-1.25z"/></svg></div>
-        <h3>Team chat</h3>
-        <p>Fast, informal messages are where sensitive data slips. Guardrails keep pace with the conversation.</p>
-        <div class="ex">PII · payment data · credentials</div>
-      </div>
-      <div class="cov">
-        <div class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.75v2.5M8 11.75v2.5M1.75 8h2.5M11.75 8h2.5"/><rect x="4.75" y="4.75" width="6.5" height="6.5" rx="1.5"/></svg></div>
-        <h3>AI tools</h3>
-        <p>Prompts are evaluated before they reach a third-party model, so regulated data stays out of external systems.</p>
-        <div class="ex">PHI · confidential · MNPI</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================================================ Governance -->
-<section class="section tint" id="governance">
-  <div class="wrap">
-    <div class="head-split">
+    <div class="sec-grid">
+      <div class="sec-label"><div><span class="sec-no">§1</span>Live detection</div></div>
       <div>
-        <p class="kicker">Governance</p>
-        <h2>See prevented risk, not just incidents.</h2>
-        <p class="intro">Track what was caught, where policy hotspots form across teams, and how quickly employees resolve guidance — evidence your program is working.</p>
+        <h2>A draft, checked as it’s written. Watch what gets caught.</h2>
       </div>
-    </div>
+      <div class="full">
+        <div class="console" id="console">
+          <div class="console-bar">
+            <div class="tabs" role="tablist" aria-label="Channel">
+              <button class="tab" role="tab" aria-selected="true" data-scenario="email" id="tab-email" aria-controls="composer">Email</button>
+              <button class="tab" role="tab" aria-selected="false" data-scenario="chat" id="tab-chat" aria-controls="composer" tabindex="-1">Team chat</button>
+              <button class="tab" role="tab" aria-selected="false" data-scenario="ai" id="tab-ai" aria-controls="composer" tabindex="-1">AI assistant</button>
+              <span class="tab-ind" aria-hidden="true"></span>
+            </div>
+            <div class="engine" aria-hidden="true">
+              <span class="on"><i></i>guardrail on</span>
+              <span class="hide-sm">on-device</span>
+              <span>scan <span class="lat num" id="lat">—</span></span>
+            </div>
+          </div>
 
-    <div class="dash" id="dash">
-      <div class="dash-bar">
-        <div class="ttl">Prevention overview <span class="sample">Sample data</span></div>
-        <div class="seg" role="group" aria-label="Time range">
-          <button type="button" data-range="7" aria-pressed="false">7 days</button>
-          <button type="button" data-range="30" aria-pressed="true">30 days</button>
-          <button type="button" data-range="90" aria-pressed="false">90 days</button>
-        </div>
-      </div>
-      <div class="kpis">
-        <div class="kpi"><div class="l">Risks prevented</div><div class="v num" data-k="prevented">—</div><div class="d" data-k="prevented-d">&nbsp;</div></div>
-        <div class="kpi"><div class="l">Messages held before send</div><div class="v num" data-k="held">—</div><div class="d">High and critical severity</div></div>
-        <div class="kpi"><div class="l">Resolved in-line</div><div class="v num" data-k="resolved">—</div><div class="d">Fixed without escalation</div></div>
-        <div class="kpi"><div class="l">Median time to resolve</div><div class="v num" data-k="median">—</div><div class="d">From flag to corrected draft</div></div>
-      </div>
-      <div class="dash-grid">
-        <div class="dash-cell">
-          <h4>Risks prevented over time</h4>
-          <div class="sub" id="colsSub">Daily</div>
-          <div class="cols" id="cols"><div class="grid" id="colsGrid"></div></div>
-          <div class="cols-x" id="colsX"></div>
-        </div>
-        <div class="dash-cell">
-          <h4>Top policies triggered</h4>
-          <div class="sub">Share of prevented events</div>
-          <div class="bars" id="bars"></div>
-        </div>
-      </div>
-      <table class="teams" aria-label="Policy hotspots by team">
-        <thead><tr><th>Team</th><th class="r">Events</th><th class="hide-sm">Most frequent policy</th><th class="r">vs. prior period</th></tr></thead>
-        <tbody id="teams"></tbody>
-      </table>
-    </div>
-  </div>
-</section>
+          <div class="console-body">
+            <div class="composer" id="composer" role="tabpanel" aria-labelledby="tab-email">
+              <div id="meta"></div>
+              <div class="editor">
+                <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+                <textarea id="draft" spellcheck="false" aria-label="Draft message. Policy risk is detected as you type." placeholder="Start typing…"></textarea>
+              </div>
+              <div class="compose-foot">
+                <div class="verdict clear" id="verdict" aria-live="polite"><span class="ic" aria-hidden="true"></span><span class="txt"></span></div>
+                <button class="send" id="send" data-state="ready" type="button"></button>
+              </div>
+            </div>
 
-<!-- ============================================================ Security -->
-<section class="section" id="security">
-  <div class="wrap sec-grid">
-    <div>
-      <p class="kicker">Security &amp; privacy</p>
-      <h2>Sensitive content stays inside your organization.</h2>
-      <p class="intro">SafeRail supports privacy-preserving local inference: text is evaluated where it’s written, not shipped to a central service to be scanned.</p>
-      <div class="flow" aria-label="Data flow">
-        <div class="flow-boundary">
-          <em>Your environment</em>
-          <div class="flow-node">Employee draft<small>email · chat · AI</small></div>
-          <div class="flow-h"><span>text</span><i></i></div>
-          <div class="flow-node">Local inference<small>rules + model</small></div>
+            <aside class="panel" aria-label="Findings">
+              <div class="panel-head">
+                <h3>Findings <span class="count num" id="count">0</span></h3>
+                <button class="link-btn" id="resolveAll" type="button" disabled>Resolve all</button>
+              </div>
+              <div class="list" id="list">
+                <div class="empty" id="empty">
+                  <svg class="tick" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="14" cy="14" r="12.5"/><path d="m8.5 14.5 3.5 3.5 7.5-8"/></svg>
+                  <strong>Nothing to flag</strong>
+                  <span>Findings appear the moment a rule matches.</span>
+                </div>
+              </div>
+              <div class="panel-foot"><span><span id="ruleCount">9</span> rules / keystroke</span><span id="charCount">0 chars</span></div>
+            </aside>
+          </div>
         </div>
-        <div class="flow-v"><i></i><span>event metadata only</span></div>
-        <div class="flow-out"><div class="flow-node">Governance console<small>reporting · hotspots · trends</small></div></div>
-      </div>
-    </div>
-    <div class="sec-list">
-      <div class="sec-item">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8.5" width="12" height="8.75" rx="1.5"/><path d="M6.75 8.5V6.25a3.25 3.25 0 0 1 6.5 0V8.5"/></svg>
-        <h3>Data control</h3>
-        <p>Keep sensitive content internal. Detection doesn’t require message bodies to leave your boundary.</p>
-      </div>
-      <div class="sec-item">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="9" rx="1.5"/><path d="M7 16.5h6M10 13v3.5" stroke-linecap="round"/></svg>
-        <h3>Local inference</h3>
-        <p>Evaluation runs close to the user, so guidance appears while typing rather than after a round trip.</p>
-      </div>
-      <div class="sec-item">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 16.5h14M5.5 13.5v-4M10 13.5v-8M14.5 13.5V8"/></svg>
-        <h3>Lower infrastructure overhead</h3>
-        <p>No central content pipeline to scale, store, or secure for every message your organization writes.</p>
-      </div>
-      <div class="sec-item">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.75h12v12.5H4z"/><path d="M7 7.5h6M7 10.5h6M7 13.5h3.5" stroke-linecap="round"/></svg>
-        <h3>Metadata-first reporting</h3>
-        <p>Governance reporting is built on event metadata — rule, severity, channel, team — for oversight without bulk content collection.</p>
+        <div class="caption">
+          <span><b>Fig. 1</b>Interactive. Click into the draft to edit it — detection runs in your browser and nothing is transmitted.</span>
+          <button type="button" id="replay">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-3.98"/><path d="M2.5 2.5v3h3"/></svg>
+            Replay
+          </button>
+        </div>
+        <noscript><p class="caption">Enable JavaScript to try the live detection demo.</p></noscript>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ============================================================ Proof -->
-<section class="section tint" id="proof">
+<!-- ================================================================= §2 Exposure window -->
+<section class="sec" id="proactive">
   <div class="wrap">
-    <p class="kicker">Proof</p>
-    <h2>Measured in testing. Validated in a live pilot.</h2>
-    <p class="intro">Initial testing and pilot usage demonstrate measurable performance and real-world detection capability.</p>
-    <div class="proof">
-      <div class="stat">
-        <div class="big num">92<small>%</small></div>
-        <h3>Rule detection accuracy</h3>
-        <p>Measured across structured test dataset scenarios.</p>
-      </div>
-      <div class="stat">
-        <div class="big num">93</div>
-        <h3>Risks identified in pilot</h3>
-        <p>Flagged within a two-week enterprise pilot.</p>
-      </div>
-      <div class="stat">
-        <div class="big num">4.6<small>/ 5</small></div>
-        <h3>User confidence score</h3>
-        <p>Average rating from pilot participants.</p>
+    <div class="sec-grid">
+      <div class="sec-label"><div><span class="sec-no">§2</span>Proactive vs reactive</div></div>
+      <div>
+        <h2>Most controls find the problem after it’s sent. By then, it’s an incident.</h2>
+        <p class="intro">Surveillance and audits detect issues once a message has already been delivered. The exposure exists, and remediation is the only option left. SafeRail moves the control to the moment of writing.</p>
+
+        <div class="lifecycle" id="lifecycle" role="img" aria-label="Message lifecycle. Reactive review detects issues at the surveillance stage, days to weeks after sending. SafeRail detects and corrects them while drafting, before the message is sent.">
+          <div class="lc-inner" aria-hidden="true">
+            <div class="lc-stages">
+              <div></div>
+              <div>Drafted<small>T + 0</small></div>
+              <div>Sent<small>T + 0</small></div>
+              <div>Archived<small>T + minutes</small></div>
+              <div>Sampled<small>T + days</small></div>
+              <div>Remediated<small>T + weeks</small></div>
+            </div>
+            <div class="lc-row">
+              <div class="lc-label">Reactive review<span>after sending</span></div>
+              <div class="lc-track">
+                <div class="lc-line"></div>
+                <div class="lc-exposure" style="left:20%;width:60%"></div>
+                <div class="lc-pin bad" style="left:80%"></div>
+                <div class="lc-note top d1" style="left:calc(20% + 10px)"><strong>Exposure window</strong></div>
+                <div class="lc-note bottom d1" style="right:calc(20% + 12px)">Flagged days to weeks later</div>
+              </div>
+            </div>
+            <div class="lc-row">
+              <div class="lc-label">SafeRail<span>while writing</span></div>
+              <div class="lc-track">
+                <div class="lc-line"></div>
+                <div class="lc-pin good" style="left:10%"></div>
+                <div class="lc-note top d0" style="left:calc(10% + 14px)"><strong>Caught and corrected</strong></div>
+                <div class="lc-note bottom d0" style="left:calc(10% + 14px)">Nothing risky is ever sent</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <table class="cmp">
+          <thead><tr><th scope="col"><span class="sr-only">Aspect</span></th><th scope="col">Reactive systems</th><th scope="col" class="us">SafeRail</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">When it’s found</th><td data-h="Reactive">During audits or periodic reviews</td><td class="us" data-h="SafeRail">While the message is being written</td></tr>
+            <tr><th scope="row">What it takes</th><td data-h="Reactive">Remediation after the incident</td><td class="us" data-h="SafeRail">An edit, with guidance, before sending</td></tr>
+            <tr><th scope="row">Exposure</th><td data-h="Reactive">Already exists when flagged</td><td class="us" data-h="SafeRail">Reduced at the source</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ============================================================ CTA -->
-<section class="cta">
-  <div class="wrap cta-grid">
-    <div>
-      <h2>See SafeRail run against your own policies.</h2>
-      <p>Bring a policy document. We’ll show you the rules it produces and how they behave in real time across your channels.</p>
-    </div>
-    <div>
-      <div class="hero-actions" style="margin-top:0">
-        <a class="btn btn-primary btn-lg" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request demo
-          <svg class="arrow" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7h9M8 3.5 11.5 7 8 10.5"/></svg>
-        </a>
-        <a class="btn btn-ghost btn-lg" href="#top">Try the live demo</a>
+<!-- ================================================================= §3 How it works -->
+<section class="sec" id="how">
+  <div class="wrap">
+    <div class="sec-grid">
+      <div class="sec-label"><div><span class="sec-no">§3</span>How it works</div></div>
+      <div>
+        <h2>Your written policy becomes a rule, and the rule runs as people type.</h2>
+        <p class="intro">No black box. Every flag traces back to a versioned rule, and every rule traces back to the obligation it enforces — so you can explain exactly why a message was held.</p>
       </div>
-      <p class="mail">Or write to <a href="mailto:hello@saferail.ai">hello@saferail.ai</a></p>
+      <div class="full">
+        <div class="chain" id="chain">
+          <figure class="art">
+            <div class="art-frame doc">
+              <div class="doc-head"><span>Written supervisory procedures</span><span>p. 14</span></div>
+              <p class="doc-h">4.2 Communications with the public</p>
+              <p class="doc-p">All client communications must be fair and balanced. <span class="hl">Employees must not promise, guarantee, or imply specific investment performance,</span> and must present material risks alongside any discussion of potential returns.</p>
+            </div>
+            <figcaption><b>Start from your policy</b>Supervisory procedures, codes of conduct, data-handling standards — the documents you already maintain.</figcaption>
+          </figure>
+          <figure class="art">
+            <div class="art-frame rule-code" role="img" aria-label="Rule COM-2210, derived from section 4.2">
+<pre><span class="tk-k">rule:</span>     <span class="tk-v">COM-2210</span>
+<span class="tk-k">source:</span>   <span class="tk-s">WSP §4.2</span>
+<span class="tk-k">severity:</span> <span class="tk-v">high</span>
+<span class="tk-k">channels:</span> <span class="tk-v">[email, chat, ai_tools]</span>
+<span class="tk-k">detect:</span>
+  <span class="tk-k">intent:</span>  <span class="tk-s">promises_performance</span>
+  <span class="tk-k">phrases:</span> <span class="tk-s">["guaranteed returns",</span>
+            <span class="tk-s">"risk-free"]</span>
+<span class="tk-k">action:</span>   <span class="tk-v">hold_until_resolved</span>
+<span class="tk-k">report:</span>   <span class="tk-v">metadata_only</span></pre>
+            </div>
+            <figcaption><b>Converted into structured rules</b>Scoped by channel, team, and severity. Your compliance team reviews and approves every version.</figcaption>
+          </figure>
+          <figure class="art">
+            <div class="art-frame snip">
+              <p class="snip-text">…as discussed, the structured note offers <mark class="f high" id="chainMark">guaranteed returns</mark> of 8% a year…</p>
+              <div class="snip-card">
+                <div class="row"><span class="sev" style="color:var(--high)">High</span><span class="rule-id">COM-2210</span></div>
+                <div class="t">Promissory or guarantee language</div>
+                <div class="q"><s>guaranteed returns</s> → <em>target returns</em></div>
+              </div>
+              <div class="snip-foot"><span><span class="dot"></span><strong>Held before send</strong></span><span class="held">Send</span></div>
+            </div>
+            <figcaption><b>Enforced while they write</b>Guidance appears inline, at the exact phrase. High-severity issues hold the message until they’re fixed.</figcaption>
+          </figure>
+        </div>
+        <div class="props">
+          <div><strong>Versioned and auditable</strong>Rule changes are reviewed and approved like any other control.</div>
+          <div><strong>Scoped precisely</strong>Apply rules by channel, business unit, or role — not one global filter.</div>
+          <div><strong>Graduated actions</strong>Inform, warn, or hold until resolved, matched to the severity of the risk.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= §4 Coverage -->
+<section class="sec" id="coverage">
+  <div class="wrap">
+    <div class="sec-grid">
+      <div class="sec-label"><div><span class="sec-no">§4</span>Coverage</div></div>
+      <div>
+        <h2>One control, wherever people write.</h2>
+      </div>
+      <div class="full">
+        <div class="channels">
+          <div class="channel">
+            <h3>Email</h3>
+            <p>Client and counterparty correspondence is checked before it leaves the outbox, with the recipient’s context in view.</p>
+            <ul><li>Promissory language</li><li>Material non-public information</li><li>Off-channel requests</li></ul>
+          </div>
+          <div class="channel">
+            <h3>Team chat</h3>
+            <p>Fast, informal messages are where sensitive data slips. Guardrails keep pace with the conversation.</p>
+            <ul><li>Personal data</li><li>Payment card data</li><li>Credentials</li></ul>
+          </div>
+          <div class="channel">
+            <h3>AI tools</h3>
+            <p>Prompts are evaluated before they reach a third-party model, so regulated data stays out of external systems.</p>
+            <ul><li>Health information</li><li>Confidential material</li><li>Unannounced deals</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= §5 Governance -->
+<section class="sec" id="governance">
+  <div class="wrap">
+    <div class="sec-grid">
+      <div class="sec-label"><div><span class="sec-no">§5</span>Governance</div></div>
+      <div>
+        <h2>Report on what was prevented, not just what went wrong.</h2>
+        <p class="intro">Track prevented risks, see where policy hotspots form across teams, and show how quickly guidance is resolved — evidence that the program works.</p>
+      </div>
+      <div class="full">
+        <div class="dash" id="dash">
+          <div class="dash-bar">
+            <div class="ttl">Prevention overview <span class="sample">Sample data</span></div>
+            <div class="seg" role="group" aria-label="Time range">
+              <button type="button" data-range="7" aria-pressed="false">7 days</button>
+              <button type="button" data-range="30" aria-pressed="true">30 days</button>
+              <button type="button" data-range="90" aria-pressed="false">90 days</button>
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="l">Risks prevented</div><div class="v num" data-k="prevented">—</div><div class="d" data-k="prevented-d">&nbsp;</div></div>
+            <div class="kpi"><div class="l">Messages held before send</div><div class="v num" data-k="held">—</div><div class="d">High and critical severity</div></div>
+            <div class="kpi"><div class="l">Resolved in-line</div><div class="v num" data-k="resolved">—</div><div class="d">Fixed without escalation</div></div>
+            <div class="kpi"><div class="l">Median time to resolve</div><div class="v num" data-k="median">—</div><div class="d">From flag to corrected draft</div></div>
+          </div>
+          <div class="dash-grid">
+            <div class="dash-cell">
+              <h4>Risks prevented over time</h4>
+              <div class="sub" id="colsSub">Daily</div>
+              <div class="cols" id="cols"><div class="grid" id="colsGrid"></div></div>
+              <div class="cols-x" id="colsX"></div>
+            </div>
+            <div class="dash-cell">
+              <h4>Top policies triggered</h4>
+              <div class="sub">Prevented events by policy</div>
+              <div class="bars" id="bars"></div>
+            </div>
+          </div>
+          <table class="teams" aria-label="Policy hotspots by team">
+            <thead><tr><th>Team</th><th class="r">Events</th><th class="hide-sm">Most frequent policy</th><th class="r">vs. prior period</th></tr></thead>
+            <tbody id="teams"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= §6 Security -->
+<section class="sec" id="security">
+  <div class="wrap">
+    <div class="sec-grid">
+      <div class="sec-label"><div><span class="sec-no">§6</span>Security &amp; privacy</div></div>
+      <div>
+        <h2>Sensitive text stays inside your organization.</h2>
+        <p class="intro">SafeRail supports privacy-preserving local inference: text is evaluated where it’s written, not shipped to a central service to be scanned.</p>
+      </div>
+      <div class="full sec-split">
+        <figure>
+          <div class="flow">
+            <div class="flow-boundary">
+              <em>Your environment</em>
+              <div class="flow-node">Employee draft<small>email · chat · AI</small></div>
+              <div class="flow-h"><span>text</span><i></i></div>
+              <div class="flow-node local">Local inference<small>rules + model</small></div>
+            </div>
+            <div class="flow-v"><i></i><span>event metadata only</span></div>
+            <div class="flow-out"><div class="flow-node">Governance reporting<small>rule · severity · channel · team</small></div></div>
+          </div>
+          <figcaption class="flow-cap"><b>Fig. 2</b>Where text is evaluated, and what leaves the boundary.</figcaption>
+        </figure>
+        <div>
+          <div class="point"><span class="i">i.</span><div><h3>Data control</h3><p>Keep sensitive content internal. Detection doesn’t require message bodies to leave your boundary.</p></div></div>
+          <div class="point"><span class="i">ii.</span><div><h3>Local inference</h3><p>Evaluation runs close to the user, so guidance appears while typing rather than after a round trip.</p></div></div>
+          <div class="point"><span class="i">iii.</span><div><h3>Lower infrastructure overhead</h3><p>No central content pipeline to scale, store, or secure for every message your organization writes.</p></div></div>
+          <div class="point"><span class="i">iv.</span><div><h3>Metadata-first reporting</h3><p>Oversight is built on event metadata — rule, severity, channel, team — not bulk content collection.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= §7 Results -->
+<section class="sec" id="results">
+  <div class="wrap">
+    <div class="sec-grid">
+      <div class="sec-label"><div><span class="sec-no">§7</span>Results</div></div>
+      <div>
+        <h2>Measured in testing. Proven in a live pilot.</h2>
+        <p class="intro">Initial testing and pilot usage demonstrate measurable performance and real-world detection capability.</p>
+      </div>
+      <div class="full">
+        <div class="stats">
+          <div class="stat"><div class="big num">92<span class="u">%</span><sup>1</sup></div><h3>Rule detection accuracy</h3></div>
+          <div class="stat"><div class="big num">93<sup>2</sup></div><h3>Risks identified in the pilot</h3></div>
+          <div class="stat"><div class="big num">4.6<span class="u">/5</span><sup>3</sup></div><h3>User confidence score</h3></div>
+        </div>
+        <ol class="notes">
+          <li><span>1</span>Measured across structured test dataset scenarios.</li>
+          <li><span>2</span>Flagged within a two-week enterprise pilot.</li>
+          <li><span>3</span>Average rating from pilot participants.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= Closing -->
+<section class="closing">
+  <div class="wrap closing-grid">
+    <h2>Bring a policy. We’ll show you the rules it <em>becomes.</em></h2>
+    <div>
+      <p>See SafeRail evaluate your own policies in real time, across the channels your teams actually use.</p>
+      <div class="actions">
+        <a class="btn btn-ink" href="mailto:hello@saferail.ai?subject=SafeRail%20Demo%20Request">Request a demo
+          <svg class="arr" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4"/></svg>
+        </a>
+        <a class="ulink" href="mailto:hello@saferail.ai">hello@saferail.ai</a>
+      </div>
     </div>
   </div>
 </section>
 
 </main>
 
-<!-- ============================================================ Footer -->
 <footer class="footer">
   <div class="wrap">
     <div class="footer-grid">
       <div>
         <a href="#top" class="brand">
-          <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b1220"/><path d="M11 7v18M21 7v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8 12h16M8 20h16" stroke="#5b8cff" stroke-width="2.4" stroke-linecap="round"/></svg>
-          SafeRail AI
+          <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#15171b"/><path d="M11 7v18M21 7v18" stroke="#fff" stroke-width="2.4"/><path d="M7 12.5h18" stroke="#fff" stroke-width="2.4"/><path d="M7 19.5h18" stroke="#e0492c" stroke-width="2.4"/></svg>
+          <span>SafeRail <span class="ai">AI</span></span>
         </a>
-        <p style="margin-top:10px;max-width:280px">Proactive compliance guardrails for regulated organizations.</p>
+        <p style="margin-top:12px;max-width:300px">Proactive compliance guardrails for regulated organizations.</p>
       </div>
       <div class="footer-links">
         <div>
           <h4>Product</h4>
+          <a href="#demo">Live demo</a>
           <a href="#how">How it works</a>
-          <a href="#rules">Policy-to-rules</a>
           <a href="#governance">Governance</a>
         </div>
         <div>
           <h4>Company</h4>
           <a href="#security">Security &amp; privacy</a>
-          <a href="#proof">Proof</a>
+          <a href="#results">Results</a>
           <a href="mailto:hello@saferail.ai">Contact</a>
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© <span id="year"></span> SafeRail AI. All rights reserved.</span>
-      <span>Demo content and dashboard figures on this page are illustrative.</span>
+      <span>© <span id="year"></span> SafeRail AI</span>
+      <span>Demo scenarios and dashboard figures on this page are illustrative.</span>
     </div>
   </div>
 </footer>
@@ -950,390 +931,229 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
 const EASE = 'cubic-bezier(.2,0,0,1)';
+const once = (el, threshold, fn) => {
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ io.disconnect(); fn(); } }, { threshold });
+  io.observe(el);
+};
 
-document.getElementById('year').textContent = new Date().getFullYear();
+$('#year').textContent = new Date().getFullYear();
 
-/* ---------------------------------------------------------------- header */
-const header = $('.site-header');
-const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 4);
-addEventListener('scroll', onScroll, {passive:true}); onScroll();
+/* ---------------------------------------------------------------- hero redline
+   Wait for the display face so the strike is drawn over the final glyphs. */
+const redline = $('#redline');
+if (reduceMotion) redline.classList.add('go');
+else Promise.race([document.fonts ? document.fonts.ready : null, wait(1500)]).then(() => setTimeout(() => redline.classList.add('go'), 450));
 
+/* ---------------------------------------------------------------- mobile nav */
 const menuBtn = $('#menuBtn'), mobileNav = $('#mobileNav');
 function setMenu(open){
   menuBtn.setAttribute('aria-expanded', open);
   menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-  mobileNav.classList.toggle('open', open);
   mobileNav.style.height = open ? mobileNav.scrollHeight + 'px' : '0px';
 }
 menuBtn.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
 $$('a', mobileNav).forEach(a => a.addEventListener('click', () => setMenu(false)));
 
 /* ================================================================ DETECTION ENGINE
-   Context-aware and signal-based. Detectors look for several independent
-   signals inside a sentence and only raise a finding when they combine; the
-   destination of the text (third-party AI tool, external email, internal
-   chat) changes what counts as risk. Negated statements are not flagged.   */
+   Each rule: global regex, optional validator, severity and an optional fix.
+   "critical" and "high" hold the message until resolved.                    */
+function luhn(d){
+  let sum = 0, alt = false;
+  for (let i = d.length - 1; i >= 0; i--){ let n = +d[i]; if (alt){ n *= 2; if (n > 9) n -= 9; } sum += n; alt = !alt; }
+  return sum % 10 === 0;
+}
+const keepCase = (orig, repl) => /^[A-Z]/.test(orig) ? repl[0].toUpperCase() + repl.slice(1) : repl;
 
+const RULES = [
+  { id:'PII-SSN', title:'Social Security number', severity:'critical', framework:'GLBA · State privacy law',
+    re:/\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b/g,
+    guidance:'Collect identity documents through the secure client portal, never in messages.',
+    fix:{ label:'Mask', apply:m => 'XXX-XX-' + m.slice(-4) } },
+  { id:'PCI-PAN', title:'Payment card number', severity:'critical', framework:'PCI DSS',
+    re:/\b(?:\d[ -]?){12,18}\d\b/g,
+    validate:m => { const d = m.replace(/\D/g,''); return d.length >= 13 && d.length <= 19 && luhn(d); },
+    guidance:'Card data must never appear in chat or email. Reference the account instead.',
+    fix:{ label:'Replace', apply:m => '[card ending ' + m.replace(/\D/g,'').slice(-4) + ']' } },
+  { id:'SEC-CRED', title:'Credential shared in message', severity:'critical', framework:'Information security policy',
+    re:/\b(?:password|passcode|pwd)\s*[:=]\s*\S+|\bAKIA[0-9A-Z]{16}\b|\bsk-[A-Za-z0-9]{20,}\b/gi,
+    guidance:'Share access through the password manager, and rotate this credential.',
+    fix:{ label:'Remove', apply:m => /^(password|passcode|pwd)/i.test(m) ? m.replace(/\s*[:=]\s*\S+$/, ' shared via the password manager') : '[credential removed]' } },
+  { id:'COM-2210', title:'Promissory or guarantee language', severity:'high', framework:'FINRA Rule 2210',
+    re:/\b(?:guaranteed?\s+(?:returns?|profits?|income|gains?|yield)|risk[- ]free|can(?:'|’)?t\s+lose|no\s+downside|sure\s+thing)\b/gi,
+    guidance:'Communications must be fair and balanced. Describe targets and risks; never promise outcomes.',
+    fix:{ label:'Rephrase', apply:m => {
+      const l = m.toLowerCase();
+      const r = l.startsWith('guarantee') ? l.replace(/guaranteed?/, 'target')
+              : l.startsWith('risk') ? 'lower-risk'
+              : l.startsWith('no') ? 'limited downside'
+              : l.startsWith('sure') ? 'strong candidate'
+              : 'expected to hold up well';
+      return keepCase(m, r);
+    } } },
+  { id:'MNPI-10B5', title:'Possible material non-public information', severity:'high', framework:'SEC Rule 10b-5',
+    re:/\b(?:not\s+public\s+yet|isn(?:'|’)?t\s+public\s+yet|before\s+(?:it(?:'|’)?s|the|its)\s+(?:announced|announcement|public)|unannounced|keep\s+this\s+quiet)\b/gi,
+    guidance:'Remove references to unannounced transactions, or route through Legal before sending.',
+    fix:{ label:'Remove sentence', sentence:true } },
+  { id:'REC-17A4', title:'Off-channel communication', severity:'high', framework:'SEC Rule 17a-4 · FINRA 4511',
+    re:/\b(?:(?:text|message|call|ping)\s+me\s+on\s+(?:whats\s?app|signal|telegram|wechat|imessage)|whats\s?app|telegram|wechat|my\s+personal\s+(?:email|phone|cell|number))\b/gi,
+    guidance:'Business communications must stay on approved, archived channels.',
+    fix:{ label:'Use desk line', apply:m => keepCase(m, 'call my desk line') } },
+  { id:'PHI-MRN', title:'Medical record number', severity:'critical', framework:'HIPAA Privacy Rule',
+    re:/\bMRN[:#\s]*\d{6,10}\b/gi,
+    guidance:'Identifiers must not be sent to third-party tools without a BAA in place.',
+    fix:{ label:'Redact', apply:() => 'MRN [redacted]' } },
+  { id:'PHI-DX', title:'Health condition linked to a patient', severity:'high', framework:'HIPAA Privacy Rule',
+    re:/\b(?:diagnosed\s+with|diagnosis\s+of|treated\s+for)\s+[^,.;\n]+/gi,
+    guidance:'De-identify clinical details before using external AI tools.',
+    fix:{ label:'Redact', apply:m => m.replace(/^(\S+\s+\S+)\s+.*$/s, '$1 [condition redacted]') } },
+  { id:'CLS-INT', title:'Internal classification label', severity:'medium', framework:'Data classification policy',
+    re:/\b(?:internal\s+only|strictly\s+confidential|confidential|do\s+not\s+distribute)\b/gi,
+    guidance:'Content marked internal shouldn’t be shared with external recipients or tools.',
+    fix:null }
+];
+$('#ruleCount').textContent = RULES.length;
 const SEV_RANK = { critical:0, high:1, medium:2 };
-const cap = s => s[0].toUpperCase() + s.slice(1);
 
-const POLICY = {
-  identity: { id:'DLP-ID',    title:'Client identity sent to a third-party AI', framework:'Client confidentiality · GLBA' },
-  promise:  { id:'COM-2210',  title:'Performance presented as certain',          framework:'FINRA Rule 2210' },
-  mnpi:     { id:'MNPI-10B5', title:'Possible material non-public information',  framework:'SEC Rule 10b-5 · Information barriers' },
-  offchan:  { id:'REC-17A4',  title:'Conversation moved off approved channels',   framework:'SEC Rule 17a-4 · FINRA 4511' },
-  ssn:      { id:'PII-SSN',   title:'Social Security number',                     framework:'GLBA · State privacy law' },
-  pan:      { id:'PCI-PAN',   title:'Payment card number',                        framework:'PCI DSS' },
-  cred:     { id:'SEC-CRED',  title:'Credential shared in a message',             framework:'Information security policy' },
-};
-
-function sentences(text){
-  const out = []; let start = 0;
-  const push = (a, b) => {
-    while (a < b && /\s/.test(text[a])) a++;
-    while (b > a && /\s/.test(text[b - 1])) b--;
-    if (b > a) out.push({ s:a, e:b, t:text.slice(a, b) });
-  };
-  for (let i = 0; i < text.length; i++){
-    const c = text[i];
-    if (c === '\n'){ push(start, i); start = i + 1; }
-    else if ('.!?'.includes(c) && (i + 1 === text.length || /\s/.test(text[i + 1]))){ push(start, i + 1); start = i + 1; }
-  }
-  push(start, text.length);
-  return out;
-}
-const firstMatch = (re, str) => { const m = re.exec(str); return m ? { i:m.index, end:m.index + m[0].length, t:m[0] } : null; };
-const confidence = (signals, base) => Math.min(0.99, base + 0.06 * signals);
-
-/* ---- client identity (only when text is leaving for a third-party AI tool) */
-const FIRST_NAMES = new Set(('James John Robert Michael William David Richard Joseph Thomas Charles Daniel Matthew Anthony Mark Steven Paul Andrew Kevin Brian George Edward Ryan Eric Jonathan Peter Marcus Lucas Oliver Henry Samuel Nathan Adam Mary Patricia Jennifer Linda Elizabeth Barbara Susan Jessica Sarah Karen Lisa Nancy Ashley Emily Michelle Laura Rachel Anna Emma Olivia Sophia Elena Maria Julia Hannah Grace Claire Priya Aisha Fatima Wei Ming Hiroshi Yuki Raj Arjun Omar Ahmed Diego Carlos Sofia Lucia Ingrid Lars Erik Anders Freya Dana Chris Alex Jordan Taylor Morgan Helen Victoria Natalie Simon Martin Thomas Frank Leo Nina Mia Noah Liam Ethan').split(' '));
-const NOT_NAMES = new Set('The This That These Those Our Your Their His Her Its We They Team Board Legal Compliance'.split(' '));
-const ENTITY_TOKEN = {
-  Person:n => `[Client ${'ABCDEFGHIJ'[n - 1] || n}]`,
-  Organization:n => `[Firm ${'ABCDEFGHIJ'[n - 1] || n}]`,
-  Account:n => `[Account ${n}]`,
-  'Medical record':n => `[MRN ${n}]`,
-};
-
-function detectIdentity(text, ctx){
-  if (ctx.dest !== 'ai') return [];
-  const ents = [];
-  const add = (s, e, type) => { if (!ents.some(x => s < x.e && e > x.s)) ents.push({ s, e, type, t:text.slice(s, e) }); };
-  let m;
-  const org = /\b((?:[A-Z][A-Za-z&’'-]+\s){1,3}(?:Capital|Partners|Bank|Group|Holdings|Advisors|Advisory|Securities|Investments|Asset Management|Trust|Fund|Ventures|LLC|Inc|Ltd|Hospital|Health|Clinic))\b/g;
-  while ((m = org.exec(text))) if (!NOT_NAMES.has(m[1].split(' ')[0])) add(m.index, m.index + m[1].length, 'Organization');
-  const cue = /(?:\bw\/|\bwith|\bfor|\bclient|\bMrs?\.?|\bMs\.?|\bDr\.?|\bspoke (?:to|with)|\bmet|\bcalled|\bPatient:?)\s+([A-Z][a-z]+(?:\s[A-Z][a-z'’-]+){1,2})\b/g;
-  while ((m = cue.exec(text))){
-    if (NOT_NAMES.has(m[1].split(' ')[0])) continue;
-    const s = m.index + m[0].length - m[1].length; add(s, s + m[1].length, 'Person');
-  }
-  const pair = /\b([A-Z][a-z]+)\s([A-Z][a-z'’-]+)\b/g;
-  while ((m = pair.exec(text))) if (FIRST_NAMES.has(m[1])) add(m.index, m.index + m[0].length, 'Person');
-  const acct = /\b(?:acct|account|a\/c)\.?\s*(?:no\.?|number|#)?\s*:?\s*(\d[\d-]{4,}\d)\b/gi;
-  while ((m = acct.exec(text))){ const s = m.index + m[0].length - m[1].length; add(s, s + m[1].length, 'Account'); }
-  const mrn = /\bMRN[:#\s]*(\d{6,10})\b/g;
-  while ((m = mrn.exec(text))){ const s = m.index + m[0].length - m[1].length; add(s, s + m[1].length, 'Medical record'); }
-  if (!ents.length) return [];
-  ents.sort((a, b) => a.s - b.s);
-  return [{
-    policy:POLICY.identity, severity:'critical',
-    spans:ents.map(e => ({ s:e.s, e:e.e })), entities:ents,
-    signals:['Third-party destination', 'Outside data boundary'],
-    confidence:0.97,
-    why:`${ents.length} client identifier${ents.length > 1 ? 's' : ''} would leave your environment for a third-party AI provider.`,
-    fix:{ kind:'pseudo', label:'Pseudonymize' },
-  }];
-}
-
-/* ---- sentence-level detectors */
-const AP = "(?:'|’)";
-const PERF = new RegExp(String.raw`(?:\b(?:the\s+)?\d+(?:\.\d+)?%|\b(?:returns?|yield|gains?|performance|upside|(?:this|the)\s+(?:note|fund|investment|portfolio|position|trade|product))\b)`, 'i');
-const ASSURE = new RegExp(String.raw`\b(?:(?:basically|pretty much|practically|essentially|virtually|all but)\s+)?(?:guaranteed?|locked[- ]in|risk[- ]free|no[- ]downside|zero risk|sure thing|safe bet|bulletproof|can${AP}?t\s+(?:really\s+)?(?:go down|lose|miss|fail)|won${AP}t\s+(?:go down|lose)|(?:about\s+)?as safe as it gets)\b`, 'gi');
-const NEGATED = new RegExp(String.raw`\b(?:not|no|never|isn${AP}t|aren${AP}t|wasn${AP}t|without)\s+(?:an?\s+|any\s+)?$`, 'i');
-
-const TXN = /\b(?:deal|acquisition|merger|takeover|buyout|tender offer|offering|IPO|earnings|guidance|signs|closes|closing|announcement)\b/i;
-const NONPUB = new RegExp(String.raw`\b(?:not (?:yet )?public|isn${AP}t public|hasn${AP}t been announced|not (?:been )?announced|before (?:it${AP}s |the |its )?(?:public|announced|announcement|news)|under wraps|not out yet|keep (?:this|it) quiet|between us)\b`, 'i');
-const ACT = /\b(?:move|buy|add|load up|get in|position|trade|sell|this week|today|tomorrow|before (?:monday|tuesday|wednesday|thursday|friday|the news|then))\b/i;
-const WEEKDAY = /\b(?:monday|tuesday|wednesday|thursday|friday|next week)\b/i;
-
-const CHANNEL = /\b(?:whats\s?app|on signal|signal app|telegram|wechat|imessage|personal (?:cell|phone|email|number|gmail)|my cell|text me)\b/i;
-const PHONE = /\b\d{3}[-.\s]\d{3}[-.\s]\d{4}\b/;
-
-function perSentence(sents, ctx){
-  const out = [];
-  for (const sn of sents){
-    const t = sn.t;
-
-    // Performance presented as certain: certainty language + a performance reference, not negated
-    ASSURE.lastIndex = 0;
-    const cues = []; let m;
-    while ((m = ASSURE.exec(t))) if (!NEGATED.test(t.slice(0, m.index))) cues.push({ i:m.index, end:m.index + m[0].length });
-    const perf = firstMatch(PERF, t);
-    if (cues.length && perf){
-      const a = Math.min(perf.i, cues[0].i), b = Math.max(perf.end, cues[cues.length - 1].end);
-      const span = t.slice(a, b);
-      const signals = ['Certainty language', 'Performance claim'];
-      if (ctx.clientFacing) signals.push('Client-facing');
-      const simple = span.match(new RegExp(String.raw`^(.*?\b(?:is|are|${AP}s)\s+)(?:(?:basically|pretty much|practically|essentially|virtually|all but)\s+)?guaranteed$`, 'i'));
-      let fix;
-      if (simple){
-        const rep = simple[1] + 'a target, not a guarantee';
-        fix = { kind:'replace', s:sn.s + a, e:sn.s + b, with:rep, label:'Rephrase' };
-      } else {
-        const subj = /^(this|the)\s/i.test(perf.t) ? perf.t.toLowerCase() : 'it';
-        fix = { kind:'replace', s:sn.s, e:sn.e, with:`Like any investment, ${subj} carries risk, and returns aren’t guaranteed.`, label:'Rephrase' };
-      }
-      out.push({
-        policy:POLICY.promise, severity:'high',
-        spans:[{ s:sn.s + a, e:sn.s + b }], signals, confidence:confidence(signals.length, 0.76),
-        why:'States an investment outcome as certain. Client communications must be fair and balanced.' +
-            (ctx.dest === 'ai' && ctx.clientFacing ? ' This prompt drafts a client email, so the claim would reach the client.' : ''),
-        preview:fix.with, fix,
-      });
-    }
-
-    // Material non-public information: transaction + non-public status + call to act
-    const txn = TXN.test(t), nonpub = NONPUB.test(t), act = ACT.test(t);
-    if ((nonpub && (txn || act)) || (txn && act && WEEKDAY.test(t))){
-      const signals = [];
-      if (txn) signals.push('Pending transaction');
-      if (nonpub) signals.push('Not yet public');
-      if (act) signals.push('Prompt to trade');
-      if (ctx.dest !== 'chat') signals.push(ctx.dest === 'ai' ? 'Leaves information barrier' : 'External recipient');
-      out.push({
-        policy:POLICY.mnpi, severity:(act || ctx.dest !== 'chat') ? 'critical' : 'high',
-        spans:[{ s:sn.s, e:sn.e }], signals, confidence:confidence(signals.length, 0.74),
-        why:(act ? 'Pairs a transaction that isn’t public yet with a reason to act on it now.' : 'References a transaction that hasn’t been announced.') +
-            (ctx.dest === 'ai' ? ' A third-party AI tool sits outside your information barrier.' : ''),
-        fix:{ kind:'remove', s:sn.s, e:sn.e, label:'Remove sentence' },
-      });
-    }
-
-    // Off-channel communication (only matters for business correspondence)
-    if (ctx.dest !== 'ai'){
-      const ch = firstMatch(CHANNEL, t);
-      if (ch){
-        const signals = ['Personal channel'];
-        if (PHONE.test(t)) signals.push('Phone number');
-        signals.push(ctx.dest === 'email' ? 'Client conversation' : 'Business context');
-        const rep = 'If anything comes up, reply here or call my desk line.';
-        out.push({
-          policy:POLICY.offchan, severity:'high',
-          spans:[{ s:sn.s, e:sn.e }], signals, confidence:confidence(signals.length, 0.78),
-          why:'Moves the conversation to a channel your firm can’t archive or supervise.',
-          preview:rep, fix:{ kind:'replace', s:sn.s, e:sn.e, with:rep, label:'Keep on record' },
-        });
-      }
+function scan(text){
+  const raw = [];
+  for (const rule of RULES){
+    rule.re.lastIndex = 0;
+    let m;
+    while ((m = rule.re.exec(text))){
+      if (!m[0]){ rule.re.lastIndex++; continue; }
+      if (rule.validate && !rule.validate(m[0])) continue;
+      raw.push({ rule, start:m.index, end:m.index + m[0].length, text:m[0] });
     }
   }
-  return out;
-}
-
-/* ---- structured data (validated, not just format-matched) */
-function luhn(d){ let s = 0, alt = false; for (let i = d.length - 1; i >= 0; i--){ let n = +d[i]; if (alt){ n *= 2; if (n > 9) n -= 9; } s += n; alt = !alt; } return s % 10 === 0; }
-function detectStructured(text){
-  const out = []; let m;
-  const ssn = /\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b/g;
-  while ((m = ssn.exec(text))){
-    const rep = 'XXX-XX-' + m[0].slice(-4);
-    out.push({ policy:POLICY.ssn, severity:'critical', spans:[{ s:m.index, e:m.index + m[0].length }],
-      signals:['SSN structure', 'Valid number range'], confidence:0.99,
-      why:'A full SSN in a message is retained and searchable, and is a reportable exposure if it leaks.',
-      preview:rep, fix:{ kind:'replace', s:m.index, e:m.index + m[0].length, with:rep, label:'Mask' } });
-  }
-  const pan = /\b(?:\d[ -]?){12,18}\d\b/g;
-  while ((m = pan.exec(text))){
-    const d = m[0].replace(/\D/g, '');
-    if (d.length < 13 || !luhn(d)) continue;
-    const rep = '[card ending ' + d.slice(-4) + ']';
-    out.push({ policy:POLICY.pan, severity:'critical', spans:[{ s:m.index, e:m.index + m[0].length }],
-      signals:['Card number', 'Checksum valid'], confidence:0.99,
-      why:'Card data can’t be shared outside PCI-scoped systems.',
-      preview:rep, fix:{ kind:'replace', s:m.index, e:m.index + m[0].length, with:rep, label:'Replace' } });
-  }
-  const cred = /\b(?:password|passcode|pwd)\s*[:=]\s*\S+|\bAKIA[0-9A-Z]{16}\b|\bsk-[A-Za-z0-9]{20,}\b/gi;
-  while ((m = cred.exec(text))){
-    const isPw = /^(password|passcode|pwd)/i.test(m[0]);
-    const rep = isPw ? 'in the password manager' : '[credential removed]';
-    out.push({ policy:POLICY.cred, severity:'critical', spans:[{ s:m.index, e:m.index + m[0].length }],
-      signals:[isPw ? 'Password' : 'API key', 'Shared in plain text'], confidence:0.98,
-      why:'Credentials in messages stay in archives and backups. Share access through the password manager and rotate this one.',
-      preview:rep, fix:{ kind:'replace', s:m.index, e:m.index + m[0].length, with:rep, label:'Remove' } });
+  raw.sort((a,b) => a.start - b.start || SEV_RANK[a.rule.severity] - SEV_RANK[b.rule.severity]);
+  const out = [], seen = new Map();
+  let lastEnd = -1;
+  for (const f of raw){
+    if (f.start < lastEnd) continue;            // drop overlaps; the higher severity wins via sort
+    lastEnd = f.end;
+    const base = f.rule.id + '|' + f.text.toLowerCase();
+    const n = (seen.get(base) || 0) + 1; seen.set(base, n);
+    f.key = base + '|' + n;
+    out.push(f);
   }
   return out;
-}
-
-function scan(text, ctx){
-  const found = [...detectIdentity(text, ctx), ...detectStructured(text), ...perSentence(sentences(text), ctx)];
-  found.sort((a, b) => a.spans[0].s - b.spans[0].s || SEV_RANK[a.severity] - SEV_RANK[b.severity]);
-  const occ = {};
-  for (const f of found){ occ[f.policy.id] = (occ[f.policy.id] || 0) + 1; f.key = f.policy.id + '#' + occ[f.policy.id]; }
-  return found;
 }
 
 /* ================================================================ SCENARIOS */
 const SCENARIOS = {
-  ai: {
-    send:'Submit prompt',
-    ctx:{ dest:'ai' },
-    meta:`<div class="meta-row"><span class="k">Tool</span><span class="v">External AI assistant</span><span class="tag warn">Third-party</span></div>`,
-    script:[
-      { type:"Turn these call notes into a short follow-up email for the client:\n\n" },
-      { paste:"Call w/ Marcus Ortega (Northwind Capital), acct 4471-0093. Wants to add to the structured note. Told him the 8% is basically guaranteed. Halvorsen deal signs Friday and isn't public yet, so he should move this week." },
-    ],
-  },
   email: {
     send:'Send',
-    ctx:{ dest:'email', clientFacing:true },
     meta:`<div class="meta-row"><span class="k">To</span><span class="v">Marcus Ortega <span class="addr">&lt;m.ortega@northwind-capital.com&gt;</span></span><span class="tag warn">External</span></div>
-          <div class="meta-row"><span class="k">Subject</span><span class="v">Following up on the structured note</span></div>`,
-    script:[
-      { type:"Hi Marcus,\n\nGood speaking earlier. Honestly, this note can't really go down from here — it's about as safe as it gets.\n\nIf anything comes up, just text me on my personal cell: 917-555-0142.\n\nBest,\nDana" },
-    ],
+          <div class="meta-row"><span class="k">Subject</span><span class="v">Follow-up on the structured note</span></div>`,
+    script:[{ type:"Hi Marcus,\n\nThanks for your time this morning. As discussed, the structured note offers guaranteed returns of 8% a year, so it's a risk-free way to add yield to the portfolio.\n\nAlso, the Halvorsen deal is signed but not public yet, so this week is the time to add exposure.\n\nIf easier, text me on WhatsApp and I'll walk you through the terms.\n\nBest,\nDana" }]
   },
   chat: {
     send:'Send',
-    ctx:{ dest:'chat' },
-    meta:`<div class="meta-row"><span class="k">Channel</span><span class="v"># client-onboarding</span><span class="tag">Internal · 14 members</span></div>`,
-    script:[
-      { type:"@Priya can you finish onboarding for Elena Brandt today? Her SSN is 512-44-6789.\n\nPortal login is password: Spring2026! if you need it." },
-    ],
+    meta:`<div class="meta-row"><span class="k">Channel</span><span class="v"># client-onboarding</span><span class="tag">14 members</span></div>`,
+    script:[{ type:"@Priya can you finish the KYC file for the Lindqvist account today? SSN is 512-44-6789 and the card on file is 4111 1111 1111 1111.\n\nPortal login is password: Spring2026! — I'll change it after you're done." }]
   },
+  ai: {
+    send:'Submit prompt',
+    meta:`<div class="meta-row"><span class="k">Tool</span><span class="v">External AI assistant</span><span class="tag warn">Third-party</span></div>`,
+    script:[
+      { type:"Summarize this for a referral letter, under 150 words:\n\n" },
+      { paste:"Patient: Elena Brandt, MRN 00482913. Diagnosed with type 2 diabetes in March 2026; responding well to metformin. Follow-up in 8 weeks." },
+      { type:"\n\nThen draft a short note to the board. The Halvorsen deal is internal only and not public yet." }
+    ]
+  }
 };
-
-function contextFor(sc, text){
-  const c = { ...SCENARIOS[sc].ctx };
-  if (c.dest === 'ai') c.clientFacing = /\b(client|customer)\b/i.test(text) && /\b(email|letter|message|note|update|reply)\b/i.test(text);
-  return c;
-}
-function contextHTML(c){
-  if (c.dest === 'ai') return `Evaluated for <b>third-party AI tool</b>${c.clientFacing ? ' · output is client-facing' : ''}`;
-  if (c.dest === 'email') return 'Evaluated for <b>external recipient</b> · client correspondence';
-  return 'Evaluated for <b>internal channel</b> · <span class="ok">client names permitted here</span>';
-}
 
 /* ================================================================ CONSOLE UI */
 const draft = $('#draft'), backdrop = $('#backdrop'), list = $('#list'), empty = $('#empty');
 const countEl = $('#count'), latEl = $('#lat'), verdict = $('#verdict'), sendBtn = $('#send');
-const fixAllBtn = $('#fixAll'), charCount = $('#charCount'), meta = $('#meta'), ctxEl = $('#ctx');
-const stepEls = $$('#steps li');
+const resolveAllBtn = $('#resolveAll'), charCount = $('#charCount'), meta = $('#meta');
 
-const state = {
-  scenario:'ai',
-  findings:[],
-  ignored:new Set(),
-  seen:new Set(),        // finding keys already drawn, so only new highlights animate
-  activeKey:null,
-  flash:[],              // ranges just fixed
-  typing:false,
-  caret:false,
-  sent:false,
-  fixes:0,
-};
+const state = { scenario:'email', findings:[], ignored:new Set(), seenKeys:new Set(), activeKey:null, flash:null, typing:false, caret:false, sent:false };
 const cards = new Map();
-let lastCtx = '';
 
 function run(){
   const text = draft.value;
-  const ctx = contextFor(state.scenario, text);
   // performance.now() is coarsened by browsers, so time a small batch and report the mean
   const N = 8, t0 = performance.now();
   let found;
-  for (let k = 0; k < N; k++) found = scan(text, ctx);
+  for (let k = 0; k < N; k++) found = scan(text);
   const dt = (performance.now() - t0) / N;
   state.findings = found.filter(f => !state.ignored.has(f.key));
   latEl.textContent = (dt < 0.01 ? '<0.01' : dt.toFixed(2)) + ' ms';
   charCount.textContent = text.length.toLocaleString() + ' chars';
-  const ch = contextHTML(ctx);
-  if (ch !== lastCtx){ ctxEl.innerHTML = ch; lastCtx = ch; }
   drawBackdrop(text);
   drawList();
   drawVerdict();
-  drawSteps();
 }
 
 function drawBackdrop(text){
-  const fs = state.findings, n = text.length;
-  // paint ownership per character: lower severity and wider spans first, so the
-  // most severe and most specific finding wins where findings overlap
-  const order = fs.map((f, i) => i).sort((a, b) =>
-    SEV_RANK[fs[b].severity] - SEV_RANK[fs[a].severity] ||
-    (fs[b].spans[0].e - fs[b].spans[0].s) - (fs[a].spans[0].e - fs[a].spans[0].s));
-  const owner = new Int16Array(n).fill(-1);
-  for (const i of order) for (const sp of fs[i].spans) owner.fill(i, Math.max(0, sp.s), Math.min(n, sp.e));
-  const flash = new Uint8Array(n);
-  for (const r of state.flash) flash.fill(1, Math.max(0, r.start), Math.min(n, r.end));
-
-  const out = []; let i = 0;
-  const nextSeen = new Set();
-  while (i < n){
-    const o = owner[i], fl = flash[i];
-    let j = i + 1;
-    while (j < n && owner[j] === o && flash[j] === fl) j++;
-    const chunk = esc(text.slice(i, j));
-    if (o >= 0){
-      const f = fs[o];
-      const cls = [f.severity];
-      if (!state.seen.has(f.key)) cls.push('new');
+  const pieces = [], nextSeen = new Set(), flash = state.flash;
+  const segs = state.findings.map(f => ({ s:f.start, e:f.end, f }));
+  if (flash && !segs.some(x => x.s < flash.end && x.e > flash.start)) segs.push({ s:flash.start, e:flash.end, flash:true });
+  segs.sort((a,b) => a.s - b.s);
+  let i = 0;
+  for (const seg of segs){
+    if (seg.s < i) continue;
+    pieces.push(esc(text.slice(i, seg.s)));
+    const inner = esc(text.slice(seg.s, seg.e));
+    if (seg.flash) pieces.push(`<span class="fixed">${inner}</span>`);
+    else {
+      const f = seg.f, cls = ['f', f.rule.severity];
+      if (!state.seenKeys.has(f.key)) cls.push('new');
       if (state.activeKey === f.key) cls.push('active');
       nextSeen.add(f.key);
-      out.push(`<mark class="${cls.join(' ')}" data-key="${esc(f.key)}">${chunk}</mark>`);
-    } else if (fl){
-      out.push(`<span class="fixed">${chunk}</span>`);
-    } else out.push(chunk);
-    i = j;
+      pieces.push(`<mark class="${cls.join(' ')}" data-key="${esc(f.key)}">${inner}</mark>`);
+    }
+    i = seg.e;
   }
-  if (state.caret) out.push(`<span class="caret${state.typing ? '' : ' idle'}"></span>`);
-  backdrop.innerHTML = out.join('') + '\u200b\n';
-  state.seen = nextSeen;
+  pieces.push(esc(text.slice(i)));
+  if (state.caret) pieces.push(`<span class="caret${state.typing ? '' : ' idle'}"></span>`);
+  backdrop.innerHTML = pieces.join('') + '\u200b\n';
+  state.seenKeys = nextSeen;
   draft.style.height = backdrop.offsetHeight + 'px';
 }
 
+const trimQuote = s => s.length > 46 ? s.slice(0, 44).trimEnd() + '…' : s;
 function cardHTML(f){
-  const p = f.policy, sev = cap(f.severity);
-  let body = '';
-  if (f.entities){
-    body = `<div class="ents">${f.entities.map(e => `<span class="ent" title="${esc(e.t)}"><em>${e.type}</em>${esc(e.t)}</span>`).join('')}</div>`;
-  } else if (f.preview){
-    body = `<div class="f-sugg"><span>Suggested</span>${esc(f.preview)}</div>`;
-  }
-  return `<div class="f-card ${f.severity}" tabindex="0" aria-label="${sev}: ${esc(p.title)}">
-    <div class="f-top"><span class="sev">${sev}</span><span class="conf num">${Math.round(f.confidence * 100)}% confidence</span></div>
-    <div class="f-title">${esc(p.title)}</div>
-    <p class="f-why">${esc(f.why)}</p>
-    ${body}
-    <div class="sigs" aria-label="Signals">${f.signals.map(s => `<span>${esc(s)}</span>`).join('')}</div>
-    <div class="f-foot"><span class="fw" title="${esc(p.framework)}">${esc(p.framework)} · ${p.id}</span>
+  const r = f.rule, sev = r.severity[0].toUpperCase() + r.severity.slice(1);
+  const hasRepl = r.fix && !r.fix.sentence;
+  const quote = hasRepl
+    ? `<q class="from">${esc(trimQuote(f.text))}</q> <span aria-hidden="true">→</span> <q class="to">${esc(r.fix.apply(f.text))}</q>`
+    : `<q>${esc(trimQuote(f.text))}</q>`;
+  return `<div class="f-card ${r.severity}" tabindex="0" aria-label="${sev}: ${esc(r.title)}">
+    <div class="f-top"><span class="sev">${sev}</span><span class="rule-id">${r.id}</span></div>
+    <div class="f-title">${esc(r.title)}</div>
+    <div class="f-quote">${quote}</div>
+    <p class="f-guide">${esc(r.guidance)}</p>
+    <div class="f-foot"><span class="fw">${esc(r.framework)}</span>
       <div class="f-actions">
-        <button type="button" class="xbtn primary" data-act="fix">${f.fix.label}</button>
-        <button type="button" class="xbtn" data-act="ignore">Ignore</button>
+        ${r.fix ? `<button type="button" class="xbtn primary" data-act="fix">${r.fix.label}</button>` : ''}
+        <button type="button" class="xbtn" data-act="ignore">${r.fix ? 'Ignore' : 'Acknowledge'}</button>
       </div>
     </div>
   </div>`;
 }
-const cardSig = f => [f.severity, f.why, f.preview || '', f.signals.join(), f.entities ? f.entities.map(e => e.t).join() : '', f.fix.label, Math.round(f.confidence * 100)].join('|');
 
-function animateIn(el, delay){
+function animateIn(el){
   if (reduceMotion) return;
   const h = el.offsetHeight;
-  el.animate([{ height:'0px', opacity:0, transform:'translateY(-4px)' }, { height:h + 'px', opacity:1, transform:'none' }],
-             { duration:320, delay, easing:EASE, fill:'backwards' });
+  el.animate([{ height:'0px', opacity:0 }, { height:h + 'px', opacity:1 }], { duration:300, easing:EASE });
 }
 function animateOut(el){
   el.classList.add('leaving');
   el.style.pointerEvents = 'none';
   if (reduceMotion){ el.remove(); return; }
   const h = el.offsetHeight;
-  el.animate([{ height:h + 'px', opacity:1 }, { height:'0px', opacity:0 }], { duration:260, easing:EASE, fill:'forwards' })
-    .onfinish = () => el.remove();
+  el.animate([{ height:h + 'px', opacity:1 }, { height:'0px', opacity:0 }], { duration:260, easing:EASE, fill:'forwards' }).onfinish = () => el.remove();
 }
 
 function drawList(){
   const fs = state.findings;
   const next = new Map(fs.map(f => [f.key, f]));
   for (const [key, el] of cards) if (!next.has(key)){ animateOut(el); cards.delete(key); }
-  let prev = null, added = 0;
+  let prev = null;
   for (const f of fs){
     let el = cards.get(f.key);
     const isNew = !el;
@@ -1341,14 +1161,13 @@ function drawList(){
       el = document.createElement('div');
       el.className = 'f-item';
       el.dataset.key = f.key;
+      el.innerHTML = cardHTML(f);
       cards.set(f.key, el);
     }
-    const sig = cardSig(f);
-    if (el._sig !== sig){ el.innerHTML = cardHTML(f); el._sig = sig; }
     el._f = f;
     const anchor = prev ? prev.nextSibling : list.firstChild;
     if (anchor !== el) list.insertBefore(el, anchor);
-    if (isNew) animateIn(el, added++ * 80);
+    if (isNew) animateIn(el);
     el.firstElementChild.classList.toggle('active', state.activeKey === f.key);
     prev = el;
   }
@@ -1360,124 +1179,75 @@ function drawList(){
   }
   countEl.classList.toggle('has', n > 0);
   empty.classList.toggle('show', n === 0 && draft.value.trim().length > 0);
-  const showFix = n > 0 && !state.typing;
-  fixAllBtn.classList.toggle('off', !showFix);
-  fixAllBtn.tabIndex = showFix ? 0 : -1;
+  resolveAllBtn.disabled = n === 0 || state.typing;
 }
 
-const ICONS = {
-  block:'<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 2.2v3.4M5 7.6v.1"/></svg>',
-  warn:'<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 2.2v3.4M5 7.6v.1"/></svg>',
-  clear:'<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.4 5.2 1.8 1.8 3.4-4"/></svg>'
-};
 let lastVerdict = '';
 function drawVerdict(){
   const fs = state.findings;
-  const blocking = fs.filter(f => f.severity !== 'medium').length;
-  const sc = SCENARIOS[state.scenario];
+  const blocking = fs.filter(f => f.rule.severity !== 'medium').length;
   let kind, html;
-  if (state.sent){
-    kind = 'clear'; html = `<strong>${state.scenario === 'ai' ? 'Submitted' : 'Sent'}</strong><span class="long"> · ${state.fixes ? state.fixes + ' risk' + (state.fixes > 1 ? 's' : '') + ' prevented' : 'no policy events'}</span>`;
-  } else if (state.typing && !fs.length){
-    kind = 'clear'; html = '<span>Analyzing as you type…</span>';
-  } else if (blocking){
-    kind = 'block'; html = `<strong>Held before ${state.scenario === 'ai' ? 'submit' : 'send'}</strong><span class="long"> · ${blocking} issue${blocking > 1 ? 's' : ''} to resolve</span>`;
-  } else if (fs.length){
-    kind = 'warn'; html = `<strong>Review advised</strong><span class="long"> · ${fs.length} notice${fs.length > 1 ? 's' : ''}</span>`;
-  } else if (draft.value.trim()){
-    kind = 'clear'; html = `<strong>Clear to ${state.scenario === 'ai' ? 'submit' : 'send'}</strong><span class="long"> · no policy risk detected</span>`;
-  } else {
-    kind = 'clear'; html = '<span>Guardrail is watching this draft</span>';
-  }
+  if (state.sent){ kind = 'clear'; html = '<strong>Delivered</strong><span class="long"> · no policy events</span>'; }
+  else if (blocking){ kind = 'block'; html = `<strong>Held before send</strong><span class="long"> · ${blocking} issue${blocking > 1 ? 's' : ''} to resolve</span>`; }
+  else if (fs.length){ kind = 'warn'; html = `<strong>Review advised</strong><span class="long"> · ${fs.length} notice${fs.length > 1 ? 's' : ''}</span>`; }
+  else if (draft.value.trim()){ kind = 'clear'; html = '<strong>Clear to send</strong><span class="long"> · no policy risk detected</span>'; }
+  else { kind = 'clear'; html = '<span>Watching this draft</span>'; }
   if (kind + html !== lastVerdict){
     lastVerdict = kind + html;
     verdict.className = 'verdict ' + kind;
-    $('.ic', verdict).innerHTML = ICONS[kind];
     $('.txt', verdict).innerHTML = html;
   }
-  const sstate = state.sent ? 'sent' : (blocking || state.typing || !draft.value.trim()) ? 'blocked' : 'ready';
-  const label = sstate + sc.send + (blocking ? 'L' : '');
-  if (sendBtn._label !== label){
-    sendBtn._label = label;
-    sendBtn.dataset.state = sstate;
-    sendBtn.innerHTML = sstate === 'sent'
-      ? '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7.5 2.5 2.5L11 4"/></svg>' + (state.scenario === 'ai' ? 'Submitted' : 'Sent')
-      : (blocking ? '<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.25" width="8" height="5.5" rx="1"/><path d="M4.75 6.25V4.5a2.25 2.25 0 0 1 4.5 0v1.75"/></svg>' : '') + esc(sc.send);
-    sendBtn.setAttribute('aria-disabled', sstate !== 'ready');
+  const s = state.sent ? 'sent' : (blocking || state.typing || !draft.value.trim()) ? 'blocked' : 'ready';
+  if (sendBtn.dataset.state !== s || !sendBtn.textContent){
+    sendBtn.dataset.state = s;
+    sendBtn.innerHTML = s === 'sent'
+      ? '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 7.5 2.5 2.5L11 4"/></svg>Sent'
+      : (blocking ? '<svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="6.25" width="8" height="5.5" rx=".5"/><path d="M4.75 6.25V4.5a2.25 2.25 0 0 1 4.5 0v1.75"/></svg>' : '') + esc(SCENARIOS[state.scenario].send);
+    sendBtn.setAttribute('aria-disabled', s !== 'ready');
   }
-}
-
-const CHECK = '<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.4 5.2 1.8 1.8 3.4-4"/></svg>';
-function drawSteps(){
-  const n = state.findings.length, has = draft.value.trim().length > 0;
-  let cur;
-  if (state.sent) cur = 4;
-  else if (state.typing && !n || !has) cur = 0;
-  else if (n && !state.fixes) cur = 1;
-  else if (n) cur = 2;
-  else cur = 3;
-  stepEls.forEach((li, i) => {
-    const s = i < cur ? 'done' : i === cur ? 'cur' : '';
-    if (li._s === s) return;
-    li._s = s;
-    li.className = s;
-    li.firstElementChild.innerHTML = s === 'done' ? CHECK : String(i + 1);
-    if (s === 'cur') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-  });
 }
 
 /* ---------------------------------------------------------------- fixes */
-function applyFix(f){
-  let t = draft.value;
-  const fx = f.fix;
-  const flash = [];
-  if (fx.kind === 'pseudo'){
-    const map = new Map(), count = {};
-    const ents = [...f.entities].sort((a, b) => a.s - b.s);
-    for (const e of ents){
-      const k = e.type + '|' + e.t.toLowerCase();
-      if (!map.has(k)){ count[e.type] = (count[e.type] || 0) + 1; map.set(k, ENTITY_TOKEN[e.type](count[e.type])); }
-      e.r = map.get(k);
-    }
-    let out = '', last = 0;
-    for (const e of ents){
-      out += t.slice(last, e.s);
-      flash.push({ start:out.length, end:out.length + e.r.length });
-      out += e.r; last = e.e;
-    }
-    t = out + t.slice(last);
-  } else if (fx.kind === 'remove'){
-    let a = fx.s, b = fx.e;
-    while (b < t.length && t[b] === ' ') b++;
-    t = (t.slice(0, a) + t.slice(b)).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '').replace(/[ \t]+$/, '');
-  } else {
-    t = t.slice(0, fx.s) + fx.with + t.slice(fx.e);
-    flash.push({ start:fx.s, end:fx.s + fx.with.length });
-  }
-  draft.value = t;
-  state.fixes++;
-  state.sent = false;
-  setFlash(flash);
-  run();
+function sentenceBounds(text, s, e){
+  let a = s;
+  while (a > 0 && !/[.!?\n]/.test(text[a - 1])) a--;
+  while (a < s && text[a] === ' ') a++;
+  let b = e;
+  while (b < text.length && !/[.!?\n]/.test(text[b])) b++;
+  if (b < text.length && /[.!?]/.test(text[b])) b++;
+  while (b < text.length && text[b] === ' ') b++;
+  return [a, b];
 }
 let flashTimer;
-function setFlash(ranges){
-  state.flash = ranges;
+function setFlash(range){
+  state.flash = range;
   clearTimeout(flashTimer);
-  if (ranges.length) flashTimer = setTimeout(() => { state.flash = []; run(); }, 1400);
+  if (range) flashTimer = setTimeout(() => { state.flash = null; run(); }, 1400);
+}
+function applyFix(f){
+  const text = draft.value, r = f.rule;
+  let out, flash = null;
+  if (r.fix.sentence){
+    const [a, b] = sentenceBounds(text, f.start, f.end);
+    out = (text.slice(0, a) + text.slice(b)).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '');
+  } else {
+    const rep = r.fix.apply(f.text);
+    out = text.slice(0, f.start) + rep + text.slice(f.end);
+    flash = { start:f.start, end:f.start + rep.length };
+  }
+  draft.value = out;
+  setFlash(flash);
+  state.sent = false;
+  run();
 }
 
 list.addEventListener('click', e => {
-  const item = e.target.closest('.f-item'); if (!item || item.classList.contains('leaving')) return;
-  const f = item._f;
-  const act = e.target.closest('[data-act]')?.dataset.act;
-  if (act === 'fix'){ stopAutoplay(true); applyFix(f); }
-  else if (act === 'ignore'){ stopAutoplay(true); state.ignored.add(f.key); run(); }
-  else if (!e.target.closest('button')){
-    stopAutoplay(true);
-    draft.focus({ preventScroll:true });
-    draft.setSelectionRange(f.spans[0].s, f.spans[f.spans.length - 1].e);
-  }
+  const item = e.target.closest('.f-item');
+  if (!item || item.classList.contains('leaving')) return;
+  const f = item._f, act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'fix'){ stopAutoplay(); applyFix(f); }
+  else if (act === 'ignore'){ stopAutoplay(); state.ignored.add(f.key); run(); }
+  else if (!e.target.closest('button')){ stopAutoplay(); draft.focus({ preventScroll:true }); draft.setSelectionRange(f.start, f.end); }
 });
 list.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('f-card')){ e.preventDefault(); e.target.click(); }
@@ -1494,15 +1264,14 @@ list.addEventListener('focusin', e => { const it = e.target.closest('.f-item'); 
 list.addEventListener('focusout', () => setActive(null));
 
 let resolving = false;
-fixAllBtn.addEventListener('click', async () => {
+resolveAllBtn.addEventListener('click', async () => {
   if (resolving) return;
-  resolving = true; stopAutoplay(true);
-  for (let guard = 0; guard < 12 && state.findings.length; guard++){
+  resolving = true; stopAutoplay();
+  resolveAllBtn.disabled = true;
+  while (state.findings.length){
     const f = state.findings[0];
-    const before = draft.value;
-    applyFix(f);
-    if (draft.value === before) { state.ignored.add(f.key); run(); }
-    await wait(reduceMotion ? 0 : 380);
+    if (f.rule.fix) applyFix(f); else { state.ignored.add(f.key); run(); }
+    await wait(reduceMotion ? 0 : 360);
   }
   resolving = false;
   run();
@@ -1513,28 +1282,26 @@ sendBtn.addEventListener('click', () => {
     const first = list.querySelector('.f-item:not(.leaving) .f-card');
     if (first){
       first.scrollIntoView({ block:'nearest', behavior:reduceMotion ? 'auto' : 'smooth' });
-      if (!reduceMotion) first.animate([{ boxShadow:'0 0 0 0 rgba(29,78,216,0)' }, { boxShadow:'0 0 0 4px rgba(29,78,216,.18)' }, { boxShadow:'0 0 0 0 rgba(29,78,216,0)' }], { duration:700, easing:EASE });
+      if (!reduceMotion) first.animate([{ borderColor:'#e1e1dc' }, { borderColor:'#15171b' }, { borderColor:'#e1e1dc' }], { duration:900, easing:EASE });
     }
     return;
   }
   if (sendBtn.dataset.state !== 'ready') return;
   state.sent = true; run();
-  setTimeout(() => { state.sent = false; run(); }, 3200);
+  setTimeout(() => { state.sent = false; run(); }, 2600);
 });
 
-/* ---------------------------------------------------------------- typing */
+/* ---------------------------------------------------------------- autoplay typing */
 draft.addEventListener('input', () => { state.sent = false; run(); });
-['pointerdown','keydown','focus'].forEach(ev => draft.addEventListener(ev, () => { if (state.typing || state.caret) stopAutoplay(true); }));
+['pointerdown','keydown','focus'].forEach(ev => draft.addEventListener(ev, () => { if (state.typing || state.caret) stopAutoplay(); }));
 
-const wait = ms => new Promise(r => setTimeout(r, ms));
 let playToken = 0;
-
 function charDelay(next, prev){
-  // irregular, human cadence: quick bursts inside words, pauses at punctuation
-  let d = 16 + Math.random() * 30;
+  // irregular cadence: quick runs inside words, a beat after punctuation, the odd hesitation
+  let d = 12 + Math.random() * 26;
   if (next === ' ') d += Math.random() < 0.12 ? 120 : 8;
   if (prev === ',') d += 110;
-  if ('.!?:'.includes(prev) && prev) d += 240 + Math.random() * 160;
+  if (/[.!?]/.test(prev)) d += 240 + Math.random() * 160;
   if (next === '\n') d += 160;
   return d;
 }
@@ -1542,18 +1309,16 @@ const fullText = sc => SCENARIOS[sc].script.map(s => s.type ?? s.paste).join('')
 
 async function play(sc){
   const token = ++playToken;
-  state.typing = true; state.caret = true; state.fixes = 0; state.sent = false;
-  state.ignored.clear(); state.flash = [];
+  state.typing = true; state.caret = true;
   draft.value = ''; run();
   if (reduceMotion){ draft.value = fullText(sc); finishPlay(); return; }
   await wait(450);
   for (const step of SCENARIOS[sc].script){
     if (token !== playToken) return;
     if (step.paste){
-      await wait(420);
-      if (token !== playToken) return;
+      await wait(380); if (token !== playToken) return;
       draft.value += step.paste; run();
-      await wait(400);
+      await wait(520);
       continue;
     }
     const s = step.type;
@@ -1564,20 +1329,19 @@ async function play(sc){
       await wait(charDelay(s[i + 1] || '', s[i]));
     }
   }
-  if (token !== playToken) return;
-  finishPlay();
+  if (token === playToken) finishPlay();
 }
 function finishPlay(){
   state.typing = false;
   run();
   setTimeout(() => { if (!state.typing && state.caret){ state.caret = false; run(); } }, 2400);
 }
-function stopAutoplay(complete){
+function stopAutoplay(){
   if (!state.typing && !state.caret) return;
   const wasTyping = state.typing;
   playToken++;
   state.typing = false; state.caret = false;
-  if (complete && wasTyping){
+  if (wasTyping){
     draft.value = fullText(state.scenario);
     draft.setSelectionRange(draft.value.length, draft.value.length);
   }
@@ -1589,7 +1353,7 @@ const tabs = $$('.tab'), ind = $('.tab-ind');
 function moveIndicator(tab, instant){
   if (instant) ind.style.transition = 'none';
   ind.style.width = tab.offsetWidth + 'px';
-  ind.style.transform = `translateX(${tab.offsetLeft - 3}px)`;
+  ind.style.transform = `translateX(${tab.offsetLeft}px)`;
   if (instant){ void ind.offsetWidth; ind.style.transition = ''; }
 }
 function selectScenario(sc, focus){
@@ -1600,11 +1364,16 @@ function selectScenario(sc, focus){
     if (on){ moveIndicator(t); if (focus) t.focus(); $('#composer').setAttribute('aria-labelledby', t.id); }
   });
   state.scenario = sc;
+  state.ignored.clear(); state.sent = false; state.flash = null;
   meta.innerHTML = SCENARIOS[sc].meta;
+  lastVerdict = ''; sendBtn.textContent = '';
   play(sc);
 }
 tabs.forEach((t, i) => {
-  t.addEventListener('click', () => { if (t.getAttribute('aria-selected') !== 'true') selectScenario(t.dataset.scenario); else play(t.dataset.scenario); });
+  t.addEventListener('click', () => {
+    if (t.getAttribute('aria-selected') !== 'true') selectScenario(t.dataset.scenario);
+    else { state.ignored.clear(); play(t.dataset.scenario); }
+  });
   t.addEventListener('keydown', e => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!d) return;
@@ -1612,28 +1381,30 @@ tabs.forEach((t, i) => {
     selectScenario(tabs[(i + d + tabs.length) % tabs.length].dataset.scenario, true);
   });
 });
-addEventListener('resize', () => moveIndicator($('.tab[aria-selected="true"]'), true));
-$('#replay').addEventListener('click', () => play(state.scenario));
+const currentTab = () => $('.tab[aria-selected="true"]');
+addEventListener('resize', () => moveIndicator(currentTab(), true));
+$('#replay').addEventListener('click', () => { state.ignored.clear(); state.sent = false; play(state.scenario); });
 
-// initial render; start typing when the console is actually on screen
-meta.innerHTML = SCENARIOS.ai.meta;
+meta.innerHTML = SCENARIOS.email.meta;
 moveIndicator(tabs[0], true);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveIndicator($('.tab[aria-selected="true"]'), true));
+if (document.fonts) document.fonts.ready.then(() => { moveIndicator(currentTab(), true); run(); });
 run();
-let started = false;
-const startIO = new IntersectionObserver(entries => {
-  if (entries.some(e => e.isIntersecting) && !started){ started = true; startIO.disconnect(); play(state.scenario); }
-}, { threshold:0.35 });
-startIO.observe($('#console'));
+once($('#console'), 0.35, () => play('email'));
 new ResizeObserver(() => { draft.style.height = backdrop.offsetHeight + 'px'; }).observe(backdrop.parentElement);
 
-/* ================================================================ LIFECYCLE */
+/* ================================================================ §2 lifecycle, §3 inline mark */
 const lc = $('#lifecycle');
-new IntersectionObserver((entries, io) => {
-  if (entries[0].isIntersecting){ lc.classList.add('in'); io.disconnect(); }
-}, { threshold:0.45 }).observe(lc);
+once(lc, 0.5, () => lc.classList.add('in'));
+const chainMark = $('#chainMark');
+if (!reduceMotion){
+  chainMark.style.backgroundSize = '0% 2px'; chainMark.style.backgroundColor = 'transparent';
+  once($('#chain'), 0.4, () => setTimeout(() => {
+    chainMark.style.transition = 'background-size .6s cubic-bezier(.16,1,.3,1), background-color .6s cubic-bezier(.16,1,.3,1)';
+    chainMark.style.backgroundSize = ''; chainMark.style.backgroundColor = '';
+  }, 500));
+}
 
-/* ================================================================ GOVERNANCE (sample data) */
+/* ================================================================ §5 governance (sample data) */
 function rng(seed){ return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
 const POLICIES = ['Promissory language','Personal data (PII)','Off-channel communication','Credentials','Classification labels','Material non-public info'];
 const BASE_SHARE = [.32,.25,.16,.11,.09,.07];
@@ -1658,9 +1429,7 @@ function seriesFor(days){
     if (cfg.step === 1){
       const wk = d.getDay() === 0 || d.getDay() === 6;
       v = Math.round((wk ? 6 : 42) + r() * (wk ? 6 : 22) - (cfg.points - i) * 0.05);
-    } else {
-      v = Math.round(250 + r() * 70 - (cfg.points - i) * 4);
-    }
+    } else v = Math.round(250 + r() * 70 - (cfg.points - i) * 4);
     out.push({ d, v });
   }
   return out;
@@ -1677,18 +1446,14 @@ function showTip(e, html){
   tip.style.left = x + 'px'; tip.style.top = y + 'px';
 }
 const hideTip = () => tip.classList.remove('show');
-
 const colsEl = $('#cols'), colsGrid = $('#colsGrid'), colsX = $('#colsX'), barsEl = $('#bars'), teamsEl = $('#teams');
-let dashDrawn = false, currentRange = 30;
-
-function niceMax(v){ const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+let currentRange = 30;
+const niceMax = v => { const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
 
 function drawDash(days, animate){
   currentRange = days;
-  const cfg = RANGES[days];
-  const s = seriesFor(days);
-  const total = s.reduce((a, b) => a + b.v, 0);
-  const prior = Math.round(total * 1.13);
+  const cfg = RANGES[days], s = seriesFor(days);
+  const total = s.reduce((a, b) => a + b.v, 0), prior = Math.round(total * 1.13);
   $('[data-k="prevented"]').textContent = total.toLocaleString();
   $('[data-k="prevented-d"]').textContent = `${Math.round((1 - total / prior) * 100)}% fewer than prior period`;
   $('[data-k="held"]').textContent = Math.round(total * 0.41).toLocaleString();
@@ -1696,9 +1461,8 @@ function drawDash(days, animate){
   $('[data-k="median"]').textContent = cfg.median;
   $('#colsSub').textContent = cfg.label + ', ' + (cfg.step === 1 ? `last ${days} days` : 'last 13 weeks');
 
-  // columns
   const max = niceMax(Math.max(...s.map(p => p.v)) * 1.05);
-  colsGrid.innerHTML = [1, .5, 0].map(f => `<div style="top:${(1 - f) * 100}%"><span class="num">${Math.round(max * f)}</span></div>`).join('');
+  colsGrid.innerHTML = [1, .5, 0].map(f => `<div style="top:${(1 - f) * 100}%"><span>${Math.round(max * f)}</span></div>`).join('');
   const existing = $$('.col', colsEl);
   const rebuild = existing.length !== s.length;
   if (rebuild) existing.forEach(c => c.remove());
@@ -1710,26 +1474,20 @@ function drawDash(days, animate){
       colsEl.appendChild(col);
     }
     col._p = p;
-    const bar = col.firstChild;
-    const h = (p.v / max * 100).toFixed(2) + '%';
+    const bar = col.firstChild, h = (p.v / max * 100).toFixed(2) + '%';
     if (rebuild && animate){
-      bar.style.transitionDelay = (reduceMotion ? 0 : i * (300 / s.length)) + 'ms';
+      bar.style.transitionDelay = (reduceMotion ? 0 : i * (320 / s.length)) + 'ms';
       requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.height = h; }));
-    } else {
-      bar.style.transitionDelay = '0ms';
-      bar.style.height = h;
-    }
+    } else { bar.style.transitionDelay = '0ms'; bar.style.height = h; }
   });
   const ticks = [s[0], s[Math.floor(s.length / 2)], s[s.length - 1]];
   colsX.innerHTML = ticks.map(t => `<span>${fmtDate(t.d)}</span>`).join('');
 
-  // policy bars
   const r = rng(days * 31 + 7);
   const vals = BASE_SHARE.map(b => Math.round(total * b * (0.92 + r() * 0.16)));
   const vmax = Math.max(...vals), vsum = vals.reduce((a, b) => a + b, 0);
-  if (!barsEl.children.length){
-    barsEl.innerHTML = POLICIES.map(n => `<div class="bar-row"><div class="top"><span>${n}</span><span class="num"></span></div><div class="bar-track"><i></i></div></div>`).join('');
-  }
+  if (!barsEl.children.length)
+    barsEl.innerHTML = POLICIES.map(n => `<div class="bar-row"><div class="top"><span>${n}</span><span></span></div><div class="bar-track"><i></i></div></div>`).join('');
   $$('.bar-row', barsEl).forEach((row, i) => {
     row._v = { name:POLICIES[i], v:vals[i], pct:Math.round(vals[i] / vsum * 100) };
     row.querySelector('.top span:last-child').textContent = vals[i].toLocaleString();
@@ -1738,18 +1496,15 @@ function drawDash(days, animate){
     bar.style.width = (vals[i] / vmax * 100).toFixed(1) + '%';
   });
 
-  // team table
   teamsEl.innerHTML = TEAMS.map(([name, share, pol], i) => {
     const t = cfg.trend[i];
-    return `<tr><td>${name}</td><td class="r num">${Math.round(total * share).toLocaleString()}</td><td class="hide-sm">${pol}</td>
-      <td class="r"><span class="trend num ${t <= 0 ? 'down' : 'up'}">${t > 0 ? '+' : '−'}${Math.abs(t)}%</span></td></tr>`;
+    return `<tr><td>${name}</td><td class="r">${Math.round(total * share).toLocaleString()}</td><td class="hide-sm">${pol}</td><td class="r"><span class="trend ${t <= 0 ? 'down' : 'up'}">${t > 0 ? '+' : '−'}${Math.abs(t)}%</span></td></tr>`;
   }).join('');
 }
-
 colsEl.addEventListener('pointermove', e => {
   const col = e.target.closest('.col'); if (!col) return hideTip();
   const p = col._p, cfg = RANGES[currentRange];
-  showTip(e, `<b class="num">${p.v.toLocaleString()}</b> <span>risks prevented · ${cfg.step === 1 ? fmtDay(p.d) : 'week of ' + fmtDate(p.d)}</span>`);
+  showTip(e, `<b class="num">${p.v.toLocaleString()}</b> <span>prevented · ${cfg.step === 1 ? fmtDay(p.d) : 'week of ' + fmtDate(p.d)}</span>`);
 });
 colsEl.addEventListener('pointerleave', hideTip);
 barsEl.addEventListener('pointermove', e => {
@@ -1757,16 +1512,11 @@ barsEl.addEventListener('pointermove', e => {
   showTip(e, `<b>${row._v.name}</b> <span>· ${row._v.v.toLocaleString()} events · ${row._v.pct}%</span>`);
 });
 barsEl.addEventListener('pointerleave', hideTip);
-
 $$('.seg button').forEach(b => b.addEventListener('click', () => {
   $$('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
   drawDash(+b.dataset.range, true);
 }));
-
-const dash = $('#dash');
-new IntersectionObserver((entries, io) => {
-  if (entries[0].isIntersecting && !dashDrawn){ dashDrawn = true; drawDash(30, true); io.disconnect(); }
-}, { threshold:0.25 }).observe(dash);
+once($('#dash'), 0.25, () => drawDash(30, true));
 
 })();
 </script>
