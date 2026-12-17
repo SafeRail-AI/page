@@ -1,0 +1,12 @@
+/scripts/.env
+/extension/.env
+/.env
+/venv
+/extension/firebase-config.ts
+/dist_release
+/node_modules
+/serviceAccountKey.json
+/scripts/venv
+/scripts/serviceAccountKey.json
+/scripts/*.log
+/package-lock.json

@@ -1,0 +1,31 @@
+# Production server
+
+tunnel: 6ca55e40-6c7b-4b6e-bbb7-9aab73bab588
+credentials-file: C:\Users\User\.cloudflared\6ca55e40-6c7b-4b6e-bbb7-9aab73bab588.json
+
+# THE FIX:
+protocol: http2
+dns-resolver-upstream: 1.1.1.1
+
+ingress:
+  # Route Gemini API traffic
+  - hostname: llm.saferail.io
+    path: ^/gemini/.*
+    service: http://127.0.0.1:3000
+
+  # Route SafeRail Backend Auth & Config APIs
+  - hostname: llm.saferail.io
+    path: ^/api/(auth|config|analytics|analyze)/?.*
+    service: http://127.0.0.1:3000
+
+  # Route Ollama API traffic
+  - hostname: llm.saferail.io
+    path: ^/api/.*
+    service: http://127.0.0.1:11434
+
+  # Route Presidio / Health check traffic
+  - hostname: llm.saferail.io
+    service: http://127.0.0.1:3000
+
+  # Catch-all 404
+  - service: http_status:404
