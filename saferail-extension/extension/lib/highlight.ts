@@ -33,6 +33,9 @@ const ensureStyle = () => {
   text-underline-offset: 3px;
   background-color: rgba(201, 132, 31, 0.12);
 }
+::highlight(saferail-pending) {
+  background-color: rgba(42, 85, 196, 0.12);
+}
 ::highlight(${NAMES.crit}) {
   text-decoration-line: underline;
   text-decoration-style: wavy;
@@ -91,6 +94,19 @@ export const clearHighlight = () => {
   const reg = (CSS as any).highlights
   reg.delete(NAMES.warn)
   reg.delete(NAMES.crit)
+}
+
+/** Tints the whole editor while a rewrite is being drafted, so the user sees what will change. */
+export const markPending = (el: HTMLElement) => {
+  if (!el || !supported() || el.tagName === "INPUT" || el.tagName === "TEXTAREA") return
+  ensureStyle()
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  ;(CSS as any).highlights.set("saferail-pending", new (window as any).Highlight(range))
+}
+
+export const clearPending = () => {
+  if (supported()) (CSS as any).highlights.delete("saferail-pending")
 }
 
 /** Returns the painted range (or null when the text can't be located or the API is missing). */

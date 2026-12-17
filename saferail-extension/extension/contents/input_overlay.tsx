@@ -10,7 +10,6 @@ import {
   IconAlert,
   IconBlock,
   IconCheck,
-  IconCopy,
   IconLock,
   IconMinus,
   IconOffline,
@@ -22,7 +21,8 @@ import { KEYS, normalizeHost, type CheckStatus } from "../lib/constants"
 import {
   applyHighlight,
   clearHighlight,
-  revealInEditor,
+  clearPending,
+  markPending,
   type Severity
 } from "../lib/highlight"
 
@@ -55,8 +55,10 @@ type Result = {
 type Rewrite =
   | { state: "idle" }
   | { state: "loading" }
-  | { state: "ready"; text: string }
   | { state: "error"; message: string }
+
+/** What we need to put things back if the user undoes a rewrite. */
+type Fixed = { original: string; prev: Result; unsafe: string | null }
 
 const EMPTY: Result = {
   status: "grey",
@@ -230,6 +232,9 @@ const LABEL: Record<UiState, string> = {
   unavailable: "Check unavailable"
 }
 
+// How long the "rewrite applied" panel stays open (Undo window) before folding away.
+const FIXED_PANEL_MS = 6000
+
 const formatTime = (ts: number) =>
   ts
     ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(
@@ -243,19 +248,20 @@ const needsSignIn = (msg: string) => /log in|sign in|unauthori[sz]ed|authenticat
 /* Component                                                           */
 /* ------------------------------------------------------------------ */
 
-const Glyph = ({ state }: { state: UiState }) => {
-  if (state === "scanning")
-    return (
-      <svg className="sr-spinner" viewBox="0 0 20 20" aria-hidden="true">
-        <circle cx="10" cy="10" r="7" className="sr-spinner-track" />
-        <circle cx="10" cy="10" r="7" className="sr-spinner-arc" />
-      </svg>
-    )
-  if (state === "clear") return <IconCheck />
+const Spinner = ({ small }: { small?: boolean }) => (
+  <svg className={`sr-spinner ${small ? "sr-spinner-sm" : ""}`} viewBox="0 0 20 20" aria-hidden="true">
+    <circle cx="10" cy="10" r="7" className="sr-spinner-track" />
+    <circle cx="10" cy="10" r="7" className="sr-spinner-arc" />
+  </svg>
+)
+
+const Glyph = ({ state, fixed }: { state: UiState; fixed: boolean }) => {
+  if (state === "scanning") return <Spinner />
+  if (state === "clear" || fixed) return <IconCheck />
   if (state === "review") return <IconAlert />
   if (state === "violation") return <IconBlock />
   if (state === "unavailable") return <IconOffline />
-  return <Mark size={16} />
+  return <Mark size={15} />
 }
 
 const keep = (e: React.MouseEvent | React.PointerEvent) => {
@@ -271,8 +277,7 @@ const ComplianceWidget = () => {
   const [corner, setCorner] = useStorage<Corner>("widgetCorner", "br")
 
   const host = normalizeHost(location.hostname)
-  const active =
-    protectionEnabled !== false && !(pausedHosts || []).includes(host)
+  const active = protectionEnabled !== false && !(pausedHosts || []).includes(host)
 
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false
@@ -293,7 +298,8 @@ const ComplianceWidget = () => {
   const [result, setResult] = useState<Result>(EMPTY)
   const [unsafeMatch, setUnsafeMatch] = useState<string | null>(null)
   const [rewrite, setRewrite] = useState<Rewrite>({ state: "idle" })
-  const [copied, setCopied] = useState(false)
+  const [fixed, setFixed] = useState<Fixed | null>(null)
+  const [policyCount, setPolicyCount] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
 
   const rootRef = useRef<HTMLDivElement>(null)
@@ -310,6 +316,7 @@ const ComplianceWidget = () => {
   activeRef.current = active
   const state = deriveState(result, loading)
   const problem = state === "review" || state === "violation"
+  const rewriting = rewrite.state === "loading"
 
   /* ---------- policy data ---------- */
 
@@ -322,16 +329,22 @@ const ComplianceWidget = () => {
         .map((d) => d.trim().toLowerCase())
         .filter(Boolean)
     ;(async () => {
+      let domains: string[] | null = null
       try {
         const res = await sendToBackground({ name: "get-settings" })
-        if (!cancelled && res?.settings?.unsafe_domains) {
-          unsafeDomainsRef.current = parse(res.settings.unsafe_domains)
-          return
+        const st = res?.settings
+        if (!cancelled && st) {
+          if (st.unsafe_domains) domains = parse(st.unsafe_domains)
+          const rules: any[] = Array.isArray(st.rules_list) ? st.rules_list : []
+          const n = rules.length
+            ? rules.filter((r) => r?.status !== "inactive").length
+            : parse(st.compliance_rules || "").length
+          if (n > 0) setPolicyCount(n)
         }
       } catch (e) {
-        console.error("SafeRail: failed to load remote domain list", e)
+        console.error("SafeRail: failed to load policy settings", e)
       }
-      if (!cancelled) unsafeDomainsRef.current = parse(localUnsafeDomainsText)
+      if (!cancelled) unsafeDomainsRef.current = domains ?? parse(localUnsafeDomainsText)
     })()
     return () => {
       cancelled = true
@@ -345,71 +358,76 @@ const ComplianceWidget = () => {
     setLoading(false)
     setResult(r)
     setRewrite({ state: "idle" })
+    setFixed(null)
     setUnsafeMatch(null)
     clearHighlight()
+    clearPending()
   }, [])
 
-  const runCheck = useCallback(async (el: HTMLElement, force = false) => {
-    const text = readText(el)
-    const trimmed = text.trim()
+  const runCheck = useCallback(
+    async (el: HTMLElement, force = false) => {
+      const text = readText(el)
+      const trimmed = text.trim()
 
-    if (!trimmed) {
-      lastTextRef.current = ""
-      resetTo(EMPTY)
-      return
-    }
-    if (!force && trimmed === lastTextRef.current) return
+      if (!trimmed) {
+        lastTextRef.current = ""
+        resetTo(EMPTY)
+        return
+      }
+      if (!force && trimmed === lastTextRef.current) return
 
-    const id = ++seqRef.current
-    setLoading(true)
-    setRewrite({ state: "idle" })
+      const id = ++seqRef.current
+      setLoading(true)
+      setRewrite({ state: "idle" })
 
-    const currentHost = location.hostname.toLowerCase()
-    const unsafe =
-      unsafeDomainsRef.current.find((d) => currentHost.includes(d)) || null
+      const currentHost = location.hostname.toLowerCase()
+      const unsafe = unsafeDomainsRef.current.find((d) => currentHost.includes(d)) || null
 
-    let res: any
-    try {
-      res = await sendToBackground({
-        name: "check-text",
-        body: {
-          text,
-          platform: platformName(),
-          senderEmail: senderEmail(),
-          recipientEmails: recipientEmails()
-        }
-      })
-    } catch (e) {
-      res = { status: "grey", explanation: "SafeRail background service is not responding." }
-    }
+      let res: any
+      try {
+        res = await sendToBackground({
+          name: "check-text",
+          body: {
+            text,
+            platform: platformName(),
+            senderEmail: senderEmail(),
+            recipientEmails: recipientEmails()
+          }
+        })
+      } catch (e) {
+        res = { status: "grey", explanation: "SafeRail background service is not responding." }
+      }
 
-    // A newer check started while this one was in flight: drop the stale answer.
-    if (id !== seqRef.current) return
+      // A newer check started while this one was in flight: drop the stale answer.
+      if (id !== seqRef.current) return
 
-    let status: CheckStatus = res?.status || "grey"
-    const confidential = !!res?.confidential
-    if (unsafe || confidential) status = "clear_warn"
+      let status: CheckStatus = res?.status || "grey"
+      const confidential = !!res?.confidential
+      if (unsafe || confidential) status = "clear_warn"
 
-    const next: Result = {
-      status,
-      explanation: (res?.explanation || "").trim(),
-      highlight: res?.highlight || null,
-      rule: res?.rule || null,
-      confidential,
-      checkedAt: Date.now()
-    }
+      const next: Result = {
+        status,
+        explanation: (res?.explanation || "").trim(),
+        highlight: res?.highlight || null,
+        rule: res?.rule || null,
+        confidential,
+        checkedAt: Date.now()
+      }
 
-    lastTextRef.current = trimmed
-    setUnsafeMatch(unsafe)
-    setResult(next)
-    setLoading(false)
+      lastTextRef.current = trimmed
+      setUnsafeMatch(unsafe)
+      setResult(next)
+      setFixed(null)
+      setLoading(false)
 
-    if ((status === "warn" || status === "clear_warn") && next.highlight) {
-      applyHighlight(el, next.highlight, status === "clear_warn" ? "crit" : "warn")
-    } else {
-      clearHighlight()
-    }
-  }, [resetTo])
+      if ((status === "warn" || status === "clear_warn") && next.highlight) {
+        applyHighlight(el, next.highlight, status === "clear_warn" ? "crit" : "warn")
+      } else {
+        clearHighlight()
+      }
+    },
+    [resetTo]
+  )
 
   /* ---------- page listeners (bound once; read live values through refs) ---------- */
 
@@ -420,6 +438,8 @@ const ComplianceWidget = () => {
       if (!isTextField(target)) return
       editorRef.current = target
       setVisible(true)
+      // Once the user edits again, the rewrite can no longer be undone cleanly.
+      setFixed(null)
 
       if (timerRef.current) clearTimeout(timerRef.current)
       const text = readText(target).trim()
@@ -453,8 +473,8 @@ const ComplianceWidget = () => {
         if (isTextField(activeEl)) return
         // Our own shadow host keeps focus when buttons inside the widget are used.
         if (activeEl && rootRef.current?.getRootNode() instanceof ShadowRoot) {
-          const host = (rootRef.current.getRootNode() as ShadowRoot).host
-          if (activeEl === host) return
+          const shadowHost = (rootRef.current.getRootNode() as ShadowRoot).host
+          if (activeEl === shadowHost) return
         }
         setVisible(false)
         setExpanded(false)
@@ -482,17 +502,27 @@ const ComplianceWidget = () => {
   }, [active, resetTo])
 
   // Open the panel by itself when a new problem appears. A problem the user
-  // already collapsed stays collapsed until its content changes.
+  // already dismissed stays folded until its content changes.
+  const problemKey = `${result.status}|${result.explanation}|${result.highlight}`
   useEffect(() => {
-    if (!problem) return
-    const key = `${result.status}|${result.explanation}|${result.highlight}`
-    if (key !== dismissedKeyRef.current) setExpanded(true)
-  }, [problem, result])
+    if (problem && problemKey !== dismissedKeyRef.current) setExpanded(true)
+  }, [problem, problemKey])
+
+  // After a rewrite, leave the Undo window open briefly, then fold away
+  // (but never while the pointer is over the panel).
+  useEffect(() => {
+    if (!fixed) return
+    let t: ReturnType<typeof setTimeout>
+    const attempt = () => {
+      if (pointerOverRef.current) t = setTimeout(attempt, 1500)
+      else setExpanded(false)
+    }
+    t = setTimeout(attempt, FIXED_PANEL_MS)
+    return () => clearTimeout(t)
+  }, [fixed])
 
   const collapse = () => {
-    if (problem) {
-      dismissedKeyRef.current = `${result.status}|${result.explanation}|${result.highlight}`
-    }
+    if (problem) dismissedKeyRef.current = problemKey
     setExpanded(false)
   }
 
@@ -502,52 +532,74 @@ const ComplianceWidget = () => {
     if (editorRef.current) runCheck(editorRef.current, true)
   }
 
-  const requestRewrite = async () => {
-    const el = editorRef.current
-    if (!el) return
-    const text = readText(el)
-    if (!text.trim()) return
-    setRewrite({ state: "loading" })
+  const write = (el: HTMLElement, text: string) => {
+    programmaticRef.current = true
     try {
-      const res = await sendToBackground({ name: "rewrite-text", body: { text } })
-      if (res?.rewrittenText) setRewrite({ state: "ready", text: res.rewrittenText })
-      else setRewrite({ state: "error", message: res?.error || "No rewrite was returned." })
-    } catch (e: any) {
-      setRewrite({ state: "error", message: e?.message || "Rewrite failed." })
+      writeText(el, text)
+    } finally {
+      programmaticRef.current = false
     }
   }
 
-  const applyRewrite = () => {
+  /** Drafts a compliant version and puts it straight into the user's editor. */
+  const fixWithRewrite = async () => {
     const el = editorRef.current
-    if (!el || rewrite.state !== "ready") return
+    if (!el || rewriting) return
+    const original = readText(el)
+    if (!original.trim()) return
+
     if (timerRef.current) clearTimeout(timerRef.current)
-    programmaticRef.current = true
-    writeText(el, rewrite.text)
-    programmaticRef.current = false
+    const prev = result
+    const unsafe = unsafeMatch
+    setRewrite({ state: "loading" })
+    markPending(el)
+
+    let res: any
+    try {
+      res = await sendToBackground({ name: "rewrite-text", body: { text: original } })
+    } catch (e: any) {
+      res = { error: e?.message || "Rewrite failed." }
+    }
+    clearPending()
+
+    const rewritten: string = (res?.rewrittenText || "").trim()
+    if (!rewritten) {
+      setRewrite({ state: "error", message: res?.error || "No rewrite was returned. Try again." })
+      return
+    }
+    // Never overwrite text the user typed while the rewrite was being drafted.
+    if (readText(el).trim() !== original.trim()) {
+      setRewrite({
+        state: "error",
+        message: "Your text changed while the rewrite was being drafted. Try again."
+      })
+      return
+    }
+
+    write(el, rewritten)
     clearHighlight()
     // The backend's rewrite is trusted as compliant, matching the original flow.
-    lastTextRef.current = rewrite.text.trim()
+    lastTextRef.current = rewritten
     seqRef.current++
     setLoading(false)
     setRewrite({ state: "idle" })
-    setResult({
-      ...EMPTY,
-      status: "green",
-      explanation: "Rewrite applied. Your text now follows policy.",
-      checkedAt: Date.now()
-    })
-    setTimeout(() => setExpanded(false), 1400)
+    setUnsafeMatch(null)
+    setResult({ ...EMPTY, status: "green", checkedAt: Date.now() })
+    setFixed({ original, prev, unsafe })
   }
 
-  const copyRewrite = async () => {
-    if (rewrite.state !== "ready") return
-    try {
-      await navigator.clipboard.writeText(rewrite.text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1400)
-    } catch {
-      /* clipboard can be blocked by the page's permissions policy */
-    }
+  const undoRewrite = () => {
+    const el = editorRef.current
+    if (!el || !fixed) return
+    write(el, fixed.original)
+    lastTextRef.current = fixed.original.trim()
+    seqRef.current++
+    setResult(fixed.prev)
+    setUnsafeMatch(fixed.unsafe)
+    setFixed(null)
+    setExpanded(true)
+    const sev = fixed.prev.status === "clear_warn" ? "crit" : "warn"
+    if (fixed.prev.highlight) applyHighlight(el, fixed.prev.highlight, sev)
   }
 
   const openDashboard = () => sendToBackground({ name: "open-dashboard" }).catch(() => {})
@@ -595,12 +647,10 @@ const ComplianceWidget = () => {
     const rect = el.getBoundingClientRect()
     const cx = rect.left + rect.width / 2
     const cy = rect.top + rect.height / 2
-    const next: Corner = `${cy < innerHeight / 2 ? "t" : "b"}${
-      cx < innerWidth / 2 ? "l" : "r"
-    }` as Corner
+    const next = `${cy < innerHeight / 2 ? "t" : "b"}${cx < innerWidth / 2 ? "l" : "r"}` as Corner
 
-    // FLIP: where would the widget sit at the new corner? Start from the current
-    // spot (as an offset from there) and animate the offset back to zero.
+    // FLIP: start at the current spot (as an offset from the new corner) and
+    // animate the offset back to zero.
     const left = next[1] === "l" ? MARGIN : innerWidth - MARGIN - rect.width
     const top = next[0] === "t" ? MARGIN : innerHeight - MARGIN - rect.height
     el.style.transition = "none"
@@ -614,31 +664,129 @@ const ComplianceWidget = () => {
     )
   }
 
-  /* ---------- reduce layout thrash when expanded near the viewport edge ---------- */
-
   useLayoutEffect(() => {
-    const el = rootRef.current
-    if (!el) return
-    el.style.setProperty("--sr-max-h", `${Math.max(240, innerHeight - MARGIN * 2)}px`)
+    rootRef.current?.style.setProperty(
+      "--sr-max-h",
+      `${Math.max(240, innerHeight - MARGIN * 2)}px`
+    )
   }, [expanded])
 
   if (!active) return null
 
-  const severity: Severity | null =
-    state === "violation" ? "crit" : state === "review" ? "warn" : null
-  const signIn = state === "unavailable" && needsSignIn(result.explanation)
-  const title =
-    state === "violation" && result.confidential
+  /* ---------- copy ---------- */
+
+  const isFixed = !!fixed && state === "clear"
+  const tone = isFixed ? "fixed" : state
+
+  const title = isFixed
+    ? "Rewrite applied"
+    : state === "violation" && result.confidential
       ? "Sensitive data detected"
       : state === "violation" && unsafeMatch && !result.explanation
         ? "Restricted site"
         : LABEL[state]
+
+  const subtitle = (() => {
+    if (isFixed) return "Your text now follows company policy"
+    switch (state) {
+      case "idle":
+        return "Checking your text as you type"
+      case "scanning":
+        return "Evaluating against company policy"
+      case "clear":
+        return policyCount
+          ? `Checked against ${policyCount} active ${policyCount === 1 ? "policy" : "policies"}`
+          : "Consistent with company policy"
+      case "review":
+      case "violation":
+        return result.rule || (unsafeMatch ? `${unsafeMatch} is restricted` : "Company policy")
+      default:
+        return needsSignIn(result.explanation)
+          ? "Sign in to enable checks"
+          : "SafeRail couldn't check this text"
+    }
+  })()
+
+  const signIn = state === "unavailable" && needsSignIn(result.explanation)
+
+  let body: React.ReactNode = null
+  if (isFixed) {
+    body = (
+      <p className="sr-text sr-muted">
+        The flagged wording was replaced in your message. Review it before sending.
+      </p>
+    )
+  } else if (state === "scanning") {
+    body = (
+      <div className="sr-skeleton" aria-hidden="true">
+        <span style={{ width: "94%" }} />
+        <span style={{ width: "68%" }} />
+      </div>
+    )
+  } else if (state === "idle") {
+    body = (
+      <p className="sr-text sr-muted">
+        Risky wording is underlined in your text the moment it is detected.
+      </p>
+    )
+  } else if (state !== "clear" && result.explanation) {
+    body = <p className="sr-text">{result.explanation}</p>
+  }
+
+  let actions: React.ReactNode = null
+  if (problem) {
+    actions = (
+      <>
+        <button
+          type="button"
+          className="sr-btn sr-btn-primary"
+          onMouseDown={keep}
+          onClick={fixWithRewrite}
+          disabled={rewriting}
+          aria-busy={rewriting}>
+          {rewriting ? <Spinner small /> : <IconPen />}
+          {rewriting ? "Rewriting" : "Fix with compliant rewrite"}
+        </button>
+        <button
+          type="button"
+          className="sr-btn sr-btn-ghost"
+          onMouseDown={keep}
+          onClick={collapse}
+          disabled={rewriting}>
+          Dismiss
+        </button>
+      </>
+    )
+  } else if (isFixed) {
+    actions = (
+      <>
+        <button type="button" className="sr-btn sr-btn-secondary" onMouseDown={keep} onClick={() => setExpanded(false)}>
+          Done
+        </button>
+        <button type="button" className="sr-btn sr-btn-ghost" onMouseDown={keep} onClick={undoRewrite}>
+          Undo
+        </button>
+      </>
+    )
+  } else if (state === "unavailable") {
+    actions = signIn ? (
+      <button type="button" className="sr-btn sr-btn-primary" onMouseDown={keep} onClick={openDashboard}>
+        Sign in to SafeRail
+      </button>
+    ) : (
+      <button type="button" className="sr-btn sr-btn-secondary" onMouseDown={keep} onClick={recheck}>
+        <IconRefresh />
+        Try again
+      </button>
+    )
+  }
 
   return (
     <div
       ref={rootRef}
       className={`sr-root theme-${theme} corner-${corner || "br"}`}
       data-state={state}
+      data-tone={tone}
       data-visible={visible}
       data-expanded={expanded}
       data-dragging={dragging}
@@ -653,11 +801,20 @@ const ComplianceWidget = () => {
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           title={expanded ? "Drag to move" : "Open SafeRail · drag to move"}>
-          <span className="sr-glyph" key={`g-${state}`}>
-            <Glyph state={state} />
+          <span className="sr-glyph" key={`g-${tone}`}>
+            <Glyph state={state} fixed={isFixed} />
           </span>
-          <span className="sr-title" role="status" aria-live="polite" key={`t-${title}`}>
-            {title}
+          <span className="sr-heading">
+            <span className="sr-title" role="status" aria-live="polite" key={`t-${title}`}>
+              {title}
+            </span>
+            <span className="sr-sub-wrap" aria-hidden={!expanded}>
+              <span className="sr-sub-inner">
+                <span className="sr-subtitle" title={subtitle} key={`s-${subtitle}`}>
+                  {subtitle}
+                </span>
+              </span>
+            </span>
           </span>
           <span className="sr-head-actions">
             <button
@@ -665,7 +822,7 @@ const ComplianceWidget = () => {
               className="sr-icon-btn"
               onMouseDown={keep}
               onClick={recheck}
-              disabled={loading || !editorRef.current}
+              disabled={loading || rewriting || !editorRef.current}
               aria-label="Check again"
               title="Check again">
               <IconRefresh />
@@ -684,180 +841,38 @@ const ComplianceWidget = () => {
 
         <div className="sr-collapse" data-open={expanded} aria-hidden={!expanded}>
           <div className="sr-collapse-inner">
-            <div className="sr-body">
-              <div className="sr-meta">
-                <span>{platformName()}</span>
-                {result.checkedAt > 0 && (
-                  <>
-                    <span className="sr-sep" aria-hidden="true" />
-                    <span>Checked {formatTime(result.checkedAt)}</span>
-                  </>
-                )}
-                <span className="sr-sep" aria-hidden="true" />
-                <span className="sr-live">
-                  <span className="sr-live-dot" />
-                  Real-time
-                </span>
-              </div>
-
-              {unsafeMatch && (
+            <div className="sr-panel">
+              {unsafeMatch && !isFixed && (
                 <div className="sr-notice">
                   <IconLock />
                   <span>
-                    <strong>{unsafeMatch}</strong> is on your organization's restricted
-                    list. Avoid sharing company information here.
+                    <strong>{unsafeMatch}</strong> is on your organization's restricted list.
                   </span>
                 </div>
               )}
 
-              {state === "idle" && (
-                <p className="sr-text sr-muted">
-                  Your text is checked against your organization's policies as you
-                  type. Nothing is flagged yet.
+              {body && (
+                <div className="sr-body" key={`b-${tone}`}>
+                  {body}
+                </div>
+              )}
+
+              {rewrite.state === "error" && problem && (
+                <p className="sr-error" role="alert">
+                  {rewrite.message}
                 </p>
               )}
 
-              {state === "scanning" && (
-                <div className="sr-skeleton" aria-hidden="true">
-                  <span style={{ width: "92%" }} />
-                  <span style={{ width: "74%" }} />
-                </div>
-              )}
-
-              {state !== "idle" && state !== "scanning" && result.explanation && (
-                <p className="sr-text">{result.explanation}</p>
-              )}
-
-              {state === "clear" && !result.explanation && (
-                <p className="sr-text sr-muted">No policy issues found in this text.</p>
-              )}
-
-              {problem && result.highlight && (
-                <div className="sr-block">
-                  <div className="sr-block-head">
-                    <span className="sr-label">Flagged text</span>
-                    <button
-                      type="button"
-                      className="sr-link"
-                      onMouseDown={keep}
-                      onClick={() =>
-                        editorRef.current &&
-                        revealInEditor(editorRef.current, result.highlight!)
-                      }>
-                      Show in text
-                    </button>
-                  </div>
-                  <blockquote className={`sr-quote sev-${severity}`}>
-                    {result.highlight}
-                  </blockquote>
-                </div>
-              )}
-
-              {problem && result.rule && (
-                <div className="sr-block">
-                  <span className="sr-label">Policy</span>
-                  <p className="sr-rule">{result.rule}</p>
-                </div>
-              )}
-
-              {problem && rewrite.state === "ready" && (
-                <div className="sr-block sr-rewrite">
-                  <div className="sr-block-head">
-                    <span className="sr-label">Suggested rewrite</span>
-                    <button
-                      type="button"
-                      className="sr-link"
-                      onMouseDown={keep}
-                      onClick={copyRewrite}>
-                      <IconCopy />
-                      {copied ? "Copied" : "Copy"}
-                    </button>
-                  </div>
-                  <div className="sr-rewrite-text">{rewrite.text}</div>
-                </div>
-              )}
-
-              {problem && rewrite.state === "error" && (
-                <p className="sr-error">{rewrite.message}</p>
-              )}
+              {actions && <div className="sr-actions">{actions}</div>}
             </div>
 
-            {problem && (
-              <footer className="sr-actions">
-                {rewrite.state === "ready" ? (
-                  <>
-                    <button
-                      type="button"
-                      className="sr-btn sr-btn-primary"
-                      onMouseDown={keep}
-                      onClick={applyRewrite}>
-                      Replace my text
-                    </button>
-                    <button
-                      type="button"
-                      className="sr-btn sr-btn-ghost"
-                      onMouseDown={keep}
-                      onClick={() => setRewrite({ state: "idle" })}>
-                      Discard
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="sr-btn sr-btn-primary"
-                      onMouseDown={keep}
-                      onClick={requestRewrite}
-                      disabled={rewrite.state === "loading"}>
-                      {rewrite.state === "loading" ? (
-                        <>
-                          <svg className="sr-spinner sr-spinner-sm" viewBox="0 0 20 20">
-                            <circle cx="10" cy="10" r="7" className="sr-spinner-track" />
-                            <circle cx="10" cy="10" r="7" className="sr-spinner-arc" />
-                          </svg>
-                          Drafting rewrite
-                        </>
-                      ) : (
-                        <>
-                          <IconPen />
-                          {rewrite.state === "error" ? "Try rewrite again" : "Suggest rewrite"}
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="sr-btn sr-btn-ghost"
-                      onMouseDown={keep}
-                      onClick={collapse}>
-                      Dismiss
-                    </button>
-                  </>
-                )}
-              </footer>
-            )}
-
-            {state === "unavailable" && (
-              <footer className="sr-actions">
-                {signIn ? (
-                  <button
-                    type="button"
-                    className="sr-btn sr-btn-primary"
-                    onMouseDown={keep}
-                    onClick={openDashboard}>
-                    Sign in to SafeRail
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="sr-btn sr-btn-secondary"
-                    onMouseDown={keep}
-                    onClick={recheck}>
-                    <IconRefresh />
-                    Retry
-                  </button>
-                )}
-              </footer>
-            )}
+            <footer className="sr-status">
+              <span className="sr-live-dot" aria-hidden="true" />
+              <span>Real-time</span>
+              <span className="sr-sep" aria-hidden="true" />
+              <span>{platformName()}</span>
+              {result.checkedAt > 0 && <span className="sr-status-time">{formatTime(result.checkedAt)}</span>}
+            </footer>
           </div>
         </div>
 

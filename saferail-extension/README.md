@@ -105,7 +105,7 @@ This builds a production-ready extension package inside the `dist_release/` dire
 
 SafeRail runs in **real-time detection** mode: text is evaluated against your organization's policies as it is typed, on any site.
 
-**In-page indicator.** When you focus a text field, a small SafeRail indicator appears in the corner of the page. It shows *Monitoring*, *Checking*, *No issues*, *Review suggested* or *Policy violation*. A warning or violation opens the panel with the reason, the flagged text (underlined in place, without modifying the editor) and the matched policy. *Suggest rewrite* drafts a compliant version that you can review, copy, or use to replace your text. Drag the indicator to any corner; the position is remembered. Password fields are never sent for analysis.
+**In-page indicator.** When you focus a text field, a small SafeRail indicator appears in the corner of the page. It shows *Monitoring*, *Checking*, *No issues*, *Review suggested* or *Policy violation*. A warning or violation underlines the risky wording in place (without modifying the editor) and opens a panel with the matched policy and the reason. *Fix with compliant rewrite* replaces your text with a compliant version directly in the message, with *Undo* available right after. If you keep typing while the rewrite is drafted, your text is left untouched. Drag the indicator to any corner; the position is remembered. Password fields are never sent for analysis.
 
 **Toolbar popup.** Turn real-time protection on or off, pause it for the current site, see whether the backend is reachable, and choose the analysis model, appearance and backend (Cloud, Local, or a custom URL such as `https://dev.safeseal.xyz`).
 
